@@ -10,17 +10,24 @@ MinutesMobile Flutter 版（iPhone と Android スマートフォン向け・端
 | 要件定義 | [01-requirements/security-requirements.md](01-requirements/security-requirements.md) | 初版（2026-12-30） | データの分類・脅威・セキュリティとプライバシーの要件（SEC）・静的解析で禁止するもの・OWASP MASVS v2 対応表 |
 | 要件定義 | [01-requirements/test-requirements.md](01-requirements/test-requirements.md) | 初版（2026-12-30） | テストの方針・必須の試験シナリオ（TST）・CI のゲート・シミュレーターとエミュレーターの限界・完了の定義 |
 | 要件定義 | [01-requirements/dependencies-and-costs.md](01-requirements/dependencies-and-costs.md) | 初版（2026-12-30） | 費用が発生しうる項目（COST）・OS 標準の API・依存とライセンスの台帳・依存を追加する手順 |
-| 基本設計 | `02-basic-design/` | 未着手 | 構成・データモデル・状態遷移・画面 |
+| 基本設計 | [02-basic-design/README.md](02-basic-design/README.md) | 初版（2026-12-30） | 索引。要件との対応・未解決事項の結論・両版から変えた点・オーナーの決定と要件の改定・詳細設計の前に行う試作 |
+| 基本設計 | [02-basic-design/architecture.md](02-basic-design/architecture.md) | 初版（2026-12-30） | 全体の構成・データの書き手・Flutter エンジンの寿命・ネイティブ境界・状態と時間の軸 |
+| 基本設計 | [02-basic-design/storage.md](02-basic-design/storage.md) | 初版（2026-12-30） | ファイルの配置・Chunk の保存・確定・DB・復旧・削除・空き容量・保護 |
+| 基本設計 | [02-basic-design/recording.md](02-basic-design/recording.md) | 初版（2026-12-30） | 音声の入力と変換・開始と停止・割り込みと無音化・背面での継続 |
+| 基本設計 | [02-basic-design/transcription.md](02-basic-design/transcription.md) | 初版（2026-12-30） | 認識のエンジン・使えるかの判定・ジョブ・統合と版・背面での実行 |
+| 基本設計 | [02-basic-design/export.md](02-basic-design/export.md) | 初版（2026-12-30） | 書き出しの種類と手順・アーカイブ・一時ファイル・緊急の書き出し |
+| 基本設計 | [02-basic-design/ui.md](02-basic-design/ui.md) | 初版（2026-12-30） | 画面と遷移・ロック画面の表示・画面の保護・問題の伝え方 |
+| 基本設計 | [02-basic-design/dev-environment.md](02-basic-design/dev-environment.md) | 初版（2026-12-30） | 版の固定・2 つのアプリと署名・OS ごとの設定・依存・検査・最初の作業 |
 | 詳細設計 | `03-detailed-design/` | 未着手 | 型・アルゴリズム・テスト・設定値 |
 | 試験記録 | `04-test-records/` | 未着手 | 実機の試験の記録（様式は test-requirements.md §3.8） |
 
 参照元は次の 3 つの別リポジトリで、どれも読み取り専用とする。
 
-| 呼び方 | リポジトリ | 参照時点（2026-12-30） | 使い方 |
+| 呼び方 | リポジトリ | 参照時点（どちらも 2026-12-30） | 使い方 |
 | --- | --- | --- | --- |
-| Minutes（Web 版） | `myoshi2891/Meeting-Minutes-App` の `docs/design-local-phase1.md`・`docs/design-local-phase2.md` | main `2606ed5` | 原則と障害耐性の設計の出発点。「P1 §n」「P2 §n」と書く。`archive/` は参照しない |
-| iOS 版 | `myoshi2891/Minutes-Mobile` の `docs/` | main `2beb77e` | iOS 側の要件と設計の参照元。「iOS 版 <ID>」と書く |
-| Android 版 | `myoshi2891/Minutes-Mobile-Android` の `docs/` | dev `d56955e`（main `37708bc` に文書の修正を加えたもの） | Android 側の要件と設計の参照元。「Android 版 <ID>」と書く |
+| Minutes（Web 版） | `myoshi2891/Meeting-Minutes-App` の `docs/design-local-phase1.md`・`docs/design-local-phase2.md` | 要件定義・基本設計: main `2606ed5` | 原則と障害耐性の設計の出発点。「P1 §n」「P2 §n」と書く。`archive/` は参照しない |
+| iOS 版 | `myoshi2891/Minutes-Mobile` の `docs/` | 要件定義: main `2beb77e`。基本設計: dev `cda2d8c` | iOS 側の要件と設計の参照元。「iOS 版 <ID>」と書く |
+| Android 版 | `myoshi2891/Minutes-Mobile-Android` の `docs/` | 要件定義: dev `d56955e`（main `37708bc` に文書の修正を加えたもの）。基本設計: dev `566b831` | Android 側の要件と設計の参照元。「Android 版 <ID>」と書く |
 
 iOS 版と Android 版の両方を指すときは「両版」と書く。
 
@@ -33,7 +40,7 @@ iOS 版と Android 版の両方を指すときは「両版」と書く。
 | `docs/03-detailed-design/` | どう実装するか（型・アルゴリズム・テストのコード・設定値） |
 | `docs/04-test-records/` | 試験の設計・項目書・実機の試験の記録。録音データと書き起こしの本文は置かない（SEC-SUP-05） |
 
-アプリのコードの配置（Dart・Swift・Kotlin・共通の試験データ）は基本設計で決める。
+アプリのコードの配置（Dart・Swift・Kotlin・共通の試験データ・検査の道具）は、[02-basic-design/architecture.md](02-basic-design/architecture.md) §4.2 で決めた。
 
 文書の書式:
 
@@ -57,7 +64,10 @@ iOS 版と Android 版の両方を指すときは「両版」と書く。
 | `TST-xxx-nn` | テストの要件（GEN・AUD・INT・SAV・FIN・RCV・STT・SUM・NOT・SEC・DEV・CI） | test-requirements.md |
 | `COST-nn` | 費用が発生しうる項目 | dependencies-and-costs.md §1 |
 | `UD-nn` | オーナーの決定 | 本書 §5 |
-| `BD-xxx-nn` | 基本設計の決定 | 各基本設計書（未着手） |
+| `BD-xxx-nn` | 基本設計の決定（xxx は文書: ARC・STO・REC・STT・EXP・UI・DEV） | 各基本設計書の「設計決定」 |
+| `NS-nn`・`NS-x-nn`、`NT-nn`・`NT-x-nn` | 設計と実装で必ず確かめる注意点（NS はセキュリティ、NT はテスト。x は文書: S・R・T・E・U・D。x のないものは architecture.md） | 各基本設計書の「セキュリティ」「テスト観点」 |
+| `SC-nn` | 画面 | 02-basic-design/ui.md §2 |
+| `P-n` | OQ-05 を確かめる試作の項目 | 02-basic-design/transcription.md §4.4 |
 
 ### 3.2 規則
 
@@ -135,7 +145,7 @@ OQ・COST・UD は、両版とは別の番号とする。OQ-01〜15 は、両版
 
 ## 5. オーナー決定事項（UD）
 
-UD-03・07・09・10・16 は 2026-12-30 の質問への回答である（UD-16 は両版 CON-09 にも基づく）。ほかは両版から継承した決定で、同じ日の計画の承認をもって記録した。
+UD-03・07・09・10・16 と UD-17〜23 は、2026-12-30 の質問への回答である（UD-16 は両版 CON-09 にも基づく。UD-17〜20 は基本設計の計画の前、UD-21〜23 は基本設計の初版の後の質問による）。ほかは両版から継承した決定で、同じ日の要件定義の計画の承認をもって記録した。
 
 | ID | 日付 | 決定 | 由来 | 影響 |
 | --- | --- | --- | --- | --- |
@@ -155,8 +165,15 @@ UD-03・07・09・10・16 は 2026-12-30 の質問への回答である（UD-16 
 | UD-14 | 2026-12-30 | 共通エンジンの**実装は P2** とする。利用者の Android が OS 標準の日本語のファイル認識に対応していなければ、MVP に繰り上げる | 両版 FR-STT-11、Android 版 OQ-05 | FR-STT-11、OQ-05・16 |
 | UD-15 | 2026-12-30 | 長さの分からない中断が残った会議は、**利用者の承認で例外確定**にする。その後の会議時刻は、正確な時刻として示さない | iOS 版 UD-11 | FR-FIN-02 |
 | UD-16 | 2026-12-30 | アプリ ID（Bundle ID・applicationId）は新しく決め、最初の実録音の前に確定する | 回答、両版 CON-09 | CON-09、OQ-19 |
+| UD-17 | 2026-12-30 | 基本設計は、**MVP の 7 文書と索引をまとめて**作る | 回答 | OQ-21、`docs/02-basic-design/` |
+| UD-18 | 2026-12-30 | DB は **Dart だけが書く**。録音中の OS 側はファイルだけを書く | 回答 | OQ-02、BD-ARC-03、BD-STO-01 |
+| UD-19 | 2026-12-30 | 録音の中核は、**Swift と Kotlin の 2 つの実装**にする | 回答 | OQ-20、BD-REC-01 |
+| UD-20 | 2026-12-30 | 画面の状態管理は、**Flutter の標準機能だけ**で行う | 回答 | OQ-17、BD-ARC-15 |
+| UD-21 | 2026-12-30 | **SQLite（パブリックドメイン。3.55.0）をアプリに組み込んでよい** | 回答 | BD-STO-01、dependencies-and-costs.md §3.2 |
+| UD-22 | 2026-12-30 | Android では、画面の撮影を禁じる指定（`FLAG_SECURE`）を常に付ける。**利用者自身も、本アプリの画面を撮影・録画できなくなる**ことを受け入れる | 回答 | SEC-APP-01、SEC-PLT-02、BD-UI-07 |
+| UD-23 | 2026-12-30 | 基本設計で挙げた**要件への提案 11 件をすべて採り**、要件の文書を改める（内容は [02-basic-design/README.md](02-basic-design/README.md) §5.2）。UD-15 で承認を待つのは、後に音声がある中断に限る | 回答 | CON-02、FR-EXP-01、FR-FIN-01、FR-STT-03・09、NFR-PWR-03、INV-04、SEC-DAT-06、SEC-APP-04、TST-FIN-02、TST-STT-08、TST-SEC-09・17、TST-DEV-10・15・16 |
 
 継承しない決定:
 
-- iOS 版 UD-09（メタデータの保存に OS 同梱の SQLite を直接使う）: Flutter では、書き込みを Dart とネイティブのどちらが担うかで前提が変わる。OQ-02 で決め直す。
-- iOS 版 UD-07・10 と Android 版 UD-07（基本設計・詳細設計を作る順番）: 要件定義の後に決める（OQ-21）。
+- iOS 版 UD-09（メタデータの保存に OS 同梱の SQLite を直接使う）: Flutter では、書き込みを Dart とネイティブのどちらが担うかで前提が変わる。UD-18 で決め直した（OQ-02）。
+- iOS 版 UD-07・10 と Android 版 UD-07（基本設計・詳細設計を作る順番）: 基本設計は UD-17 で決めた（OQ-21）。詳細設計は、基本設計の各文書に 1 対 1 で対応させ、試作（[02-basic-design/README.md](02-basic-design/README.md) §6）の後に始める。

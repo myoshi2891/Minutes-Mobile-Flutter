@@ -4,9 +4,9 @@ iPhone と Android スマートフォンだけで会議を録音し、アプリ�
 
 ## 現在の状態
 
-- 要件定義の 4 文書の初版（2026-12-30）。
-- 基本設計・Flutter のプロジェクト・アプリは未着手。
-- 基本設計に入る前に決めること・確かめることは [要件定義書 §12（未解決事項）](docs/01-requirements/requirements.md) にある。最初に確かめるのは、手元の Android が日本語の音声ファイルを端末内で認識できるか（OQ-05）である。結果によって MVP の範囲が変わる。
+- 要件定義の 4 文書と、基本設計の 7 文書の初版（2026-12-30）。
+- 詳細設計・Flutter のプロジェクト・アプリは未着手。
+- 詳細設計の前に、実機での試作を行う。順番は [基本設計書の索引](docs/02-basic-design/README.md) の §6 に、オーナーの決定で残っているもの（アプリ ID の値など）は同 §5.1 にまとめた。最初に確かめるのは、手元の Android が日本語の音声ファイルを端末内で認識できるか（OQ-05）である。結果によって MVP の範囲が変わる。
 
 ## 対象
 
@@ -24,3 +24,4 @@ iPhone と Android スマートフォンだけで会議を録音し、アプリ�
 - [セキュリティ・プライバシー要件](docs/01-requirements/security-requirements.md)
 - [テスト要件](docs/01-requirements/test-requirements.md)
 - [依存・ライセンス・費用の台帳](docs/01-requirements/dependencies-and-costs.md)
+- [基本設計書](docs/02-basic-design/README.md) — 構成・保存・録音・文字起こし・書き出し・画面・開発環境の 7 文書の索引
