@@ -124,11 +124,9 @@ Android で INTERNET 権限を足すことと、iOS でアプリが通信を始�
 
 #### SEC-DAT-06 の詳細（一時ファイルの消し方）
 
-- iOS: 共有の完了・取り消しを受け取って消す。残ったものは、次の起動時に消す。
-- Android: 共有の完了は確実には受け取れない（OQ-07）。書き出しの直後には消さず、作成から保持期間（受け取り側が開き終えるのに足りる長さ。値は基本設計で決める）を過ぎたら消す。
-  - 消すのは、起動時と書き出しのときに加えて、保持期間の満了の後に、再起動や次の書き出しを待たずに走る契機とする（方式は基本設計で決める）。
-  - どの契機でも期限切れのものだけを消す。作成の時刻は、注入した時計で記録する。
-- 共通: 会議の削除では、期限によらず消す（SEC-DAT-05）。
+- iOS: 共有の完了・取り消しを受け取って消す。
+- Android: 利用者が選んだ保存先へ書き終えたら、直ちに消す。取り消しと失敗でも消す。保存先を選ぶ画面（ストレージ アクセス フレームワーク）で渡すことを前提とし、共有シートは使わない。共有シートでは、受け取り側が読み終えた時点が分からないためである（OQ-07）。
+- 共通: 途中で終了して残ったものは、次の起動時に消す。会議の削除でも消す（SEC-DAT-05）。
 
 ## 5. ログ・診断（LOG）
 
@@ -151,10 +149,10 @@ Android で INTERNET 権限を足すことと、iOS でアプリが通信を始�
 
 | ID | 要件 | 対象 | フェーズ | 作り込み / 検証 | MASVS |
 | --- | --- | --- | --- | --- | --- |
-| SEC-APP-01 | アプリの切り替え画面（最近の画面）の画像に、D1〜D3 が写らないようにする。すべての画面に適用する。iOS: 背面へ移るときに、内容を隠す画面に切り替える。Android: `Activity.setRecentsScreenshotEnabled(false)`（API 33 以上）を使う。方式の注意は下の詳細による | 共通 | MVP | 基本設計（画面）・実装 / UI・実機（TST-SEC-09） | PLATFORM |
+| SEC-APP-01 | アプリの切り替え画面（最近の画面）の画像に、D1〜D3 が写らないようにする。すべての画面に適用する。iOS: 背面へ移るときに、内容を隠す画面に切り替える。Android: 画面の撮影を禁じる `FLAG_SECURE`（UD-22）と、`Activity.setRecentsScreenshotEnabled(false)`（API 33 以上）を使う。方式の注意は下の詳細による | 共通 | MVP | 基本設計（画面）・実装 / UI・実機（TST-SEC-09） | PLATFORM |
 | SEC-APP-02 | アプリのロックを任意で設定できる（FR-SET-04）。ロック中も、録音の状態の表示と停止の操作はできる。iOS: LocalAuthentication。Android: `BiometricPrompt`（生体認証、または画面ロックの PIN・パターン・パスワード） | 共通 | P2 | P2 の基本設計 / P2 の基本設計で定める | AUTH |
 | SEC-APP-03 | **実データを入れるのは release ビルドだけとする。** debug と profile のビルドには実データを入れず、アプリ ID を分ける（CON-09）。Android の release ビルドは `debuggable=false` とし、`run-as` で読めないことを確かめる。理由と残る危険は下の詳細による | 共通 | MVP | 詳細設計（開発環境）・実装 / CI（TST-SEC-03）、実機（TST-SEC-13） | CODE、STORAGE |
-| SEC-APP-04 | 公開するコンポーネントは、ランチャーの Activity だけとする（プラグインが足すものも含めて、Service・BroadcastReceiver・ContentProvider は `exported="false"`）。`PendingIntent` には `FLAG_IMMUTABLE` を付ける。アプリ内のコンポーネントへの Intent は明示的なものだけを使い、暗黙の Intent は書き出しと、ファイルの選択（ストレージ アクセス フレームワーク）に限る。`sharedUserId` を使わない | Android | MVP | 実装 / CI（TST-SEC-03・12） | PLATFORM |
+| SEC-APP-04 | 公開するコンポーネントは、ランチャーの Activity だけとする（プラグインが足すものも含めて、Service・BroadcastReceiver・ContentProvider は `exported="false"`）。`PendingIntent` には `FLAG_IMMUTABLE` を付ける。アプリ内のコンポーネントへの Intent は明示的なものだけを使い、暗黙の Intent は、書き出し・ファイルの選択（ストレージ アクセス フレームワーク）・OS の設定画面を開くことに限る（設定画面へ渡す値は、本アプリのパッケージ名だけとする）。`sharedUserId` を使わない | Android | MVP | 実装 / CI（TST-SEC-03・12） | PLATFORM |
 | SEC-APP-05 | 重要な操作の画面（同意の確認・権限の説明・削除と例外確定の確認など）で、他のアプリの重ね表示によるタップジャッキングを防ぐ。確認の文だけが隠れてボタンが見える、部分的な重なりも防ぐ。候補は `Window.setHideOverlayWindows()`（API 31 以上）などで、方式は基本設計で決める。触れた位置が覆われたタッチだけを捨てる `filterTouchesWhenObscured` では、部分的な重なりを防げない（Android 版 §11.10.2） | Android | MVP | 基本設計（画面）・実装 / UI（TST-SEC-14） | PLATFORM |
 | SEC-PLT-01 | 文字起こし・ノート・タイトルのコピーは 1 つの型（コピーの型）を通し、表示からのコピーは専用の操作に限る。iOS: 端末内だけの指定（他の端末と同期しない）と有効期限を付ける。Android: 機微の印（`ClipDescription.EXTRA_IS_SENSITIVE`。API 33 以上）を付け、一定の時間の後に、まだ自分のコピーである場合だけ消す。Flutter の `Clipboard` ではどれも指定できないため、ネイティブ側で行う。残る危険は下の詳細による | 共通 | MVP | 詳細設計・実装 / 単体（TST-SEC-08）、静的解析（no_direct_pasteboard・no_text_selection） | PLATFORM、PRIVACY |
 | SEC-PLT-02 | 本文と会議のタイトルを、OS の検索・提案・アシスタントに渡さない。iOS: Spotlight・`NSUserActivity`・App Intents を使わない。Android: AppSearch・ショートカット・App Actions・AppFunctions を使わず、Content Capture と自動入力（Autofill）の対象から外す | 共通 | MVP | 実装 / 静的解析（no_spotlight_user_activity）、レビュー | PLATFORM、PRIVACY |
@@ -169,7 +167,7 @@ Android で INTERNET 権限を足すことと、iOS でアプリが通信を始�
 #### SEC-APP-01 の詳細（方式の注意）
 
 - iOS: Flutter の画面の更新が OS の撮影に間に合うとは限らない。ネイティブ側で隠す方式を第一候補とし、基本設計で決める。
-- Android: この指定が止めるのは、最近の画面の撮影だけである。画面全体の撮影と、音声アシスタントの要求による撮影は止めない（Android 版 §11.10.2）。画面全体の撮影を禁じる `FLAG_SECURE` を使うかは、基本設計で決める。
+- Android: `setRecentsScreenshotEnabled(false)` が止めるのは、最近の画面の撮影だけである。画面全体の撮影と、音声アシスタントの要求による撮影は止めない（Android 版 §11.10.2）。そのため、`FLAG_SECURE` もすべての画面に常に付ける。利用者自身も、本アプリの画面を撮影・録画できなくなる（UD-22）。
 
 #### SEC-APP-03 の詳細（理由と残る危険）
 
@@ -332,7 +330,7 @@ Android で INTERNET 権限を足すことと、iOS でアプリが通信を始�
 | no_direct_pasteboard | `Clipboard.setData(`・`Clipboard.getData(` | `UIPasteboard` | `ClipboardManager` | コピーの型 | SEC-PLT-01 |
 | no_text_selection | `SelectableText`・`SelectionArea`・`SelectableRegion` | `.textSelection(` | `SelectionContainer`・`textIsSelectable` | なし | SEC-PLT-01 |
 | no_raw_text_field（新規） | `TextField(`・`TextFormField(`・`CupertinoTextField(`・`EditableText(` | — | — | 入力欄の型 | SEC-PLT-06・09 |
-| no_share_link | `share_plus` などの共有のパッケージ | `ShareLink`（共有の完了を受け取れないため、例外の場所でも禁止）・`UIActivityViewController` | `Intent.ACTION_SEND`・`Intent.createChooser(` | 書き出しの型 | SEC-DAT-06 |
+| no_share_link | `share_plus` などの共有のパッケージ | `ShareLink`（共有の完了を受け取れないため、例外の場所でも禁止）・`UIActivityViewController` | `Intent.ACTION_CREATE_DOCUMENT`。`Intent.ACTION_SEND`・`Intent.createChooser(`（共有シートを使わないため、例外の場所でも禁止） | 書き出しの型 | SEC-DAT-06 |
 | no_webkit | WebView のパッケージ（`webview_flutter` など） | `WKWebView`・`import WebKit` | `android.webkit.WebView`・`androidx.webkit` | なし | SEC-PLT-05 |
 | no_spotlight_user_activity | ショートカットのパッケージ（`quick_actions` など） | `CoreSpotlight`・`NSUserActivity`・`import AppIntents` | `ShortcutManager`・`ShortcutManagerCompat`・AppSearch・AppFunctions・Slice | なし | SEC-PLT-02 |
 | no_direct_clock | `DateTime.now()`・`Stopwatch` | `Date()`・`Date.now`・`ContinuousClock`・`SuspendingClock`・`DispatchTime.now()` | `System.currentTimeMillis()`・`System.nanoTime()`・`SystemClock.*`・`Instant.now()`・`LocalDateTime.now()`・`Date()`・`Clock.system*`・`TimeSource.Monotonic` | 注入する本番の実装（SystemDependencies） | FR-REC-04、TST-GEN-01・07 |

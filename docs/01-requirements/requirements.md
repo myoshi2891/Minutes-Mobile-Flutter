@@ -207,7 +207,7 @@ MVP は、iOS と Android の両方で完了して初めて完了とする。
 1. 連番が 0 から欠番なく続く。
 2. すべての Chunk のファイルが存在し、記録した SHA-256 と一致する。
 3. メモリ上の未保存の Chunk が 0 件で、永続化した「未保存の記録」も 0 件である。
-4. 長さの分からない中断が残っていない。残っていれば、1〜3 を満たしていても自動では確定せず、確定待ちにする（FR-FIN-02 の詳細の 5）。
+4. 長さが分からず、その後に音声がある中断が残っていない。残っていれば、1〜3 を満たしていても自動では確定せず、確定待ちにする（FR-FIN-02 の詳細の 5）。後に音声がない中断は、時刻が不正確になる音声がないので、確定を妨げない。
 
 **未保存の記録**は、完成して書き込み待ちの Chunk と、書き込みに失敗してメモリに保持した Chunk の、連番・範囲・SHA-256 の記録である。
 
@@ -296,7 +296,7 @@ Flutter エンジンの破棄・再生成と画面の作り直しは、会議の
 | FR-STT-06 | 音声認識が使えない状態（非対応の端末・日本語のモデルが未取得・ファイル入力に非対応・一時的な失敗）では、会議を開始前の状態のまま待たせ、理由を表示する。最初の文字起こしは `finalized`、再文字起こしと失敗区間の再試行は `transcribed`（P2 は `completed` も）のままとし、状態は変えない。録音と確定には影響させない | 共通 | MVP | P2 §5.3、Invariant 3、両版 |
 | FR-STT-07 | OS 標準の認識に使う日本語のモデルが端末にない場合は、OS 標準の取得の手順を利用者の明示の操作で始める。始める前に「OS が音声認識モデルをダウンロードします。会議のデータは送信されません」と説明する（SEC-NET-03）。iOS: `AssetInventory`。Android: `SpeechRecognizer.triggerModelDownload()` | 共通 | MVP | P2 §7.4 の読み替え、両版 |
 | FR-STT-08 | セグメントごとの信頼度を取得できれば保存し、信頼度の低いセグメントを区別して表示する | 共通 | MVP | P1 §3.8、P2 §18、両版 |
-| FR-STT-09 | 使ったエンジン・モデルの識別子・言語・OS の版を、文字起こしの版ごとに記録し、表示中の版の情報を常に表示する。iOS: 言語アセットの識別子。Android: 認識サービスのパッケージ名と版、セキュリティパッチ。共通エンジン: エンジンとモデルの版、モデルの SHA-256 | 共通 | MVP | P1 §3.8、P2 §18、両版 |
+| FR-STT-09 | 使ったエンジン・モデルの識別子・言語・OS の版を、文字起こしの版ごとに記録し、表示中の版の情報を常に表示する。iOS: OS のビルド番号（言語アセットの識別子や版を取る API が見当たらないため、その代わりとする）。Android: 認識サービスのパッケージ名と版、セキュリティパッチ。共通エンジン: エンジンとモデルの版、モデルの SHA-256 | 共通 | MVP | P1 §3.8、P2 §18、両版 |
 | FR-STT-10 | VAD スコアの低い Chunk はスキップの候補とし、`skipped` として記録する。原音は消さない。利用者は手動で文字起こしできる | 共通 | P2 | P1 §3.2、P2 §13、Invariant 7、両版 |
 | FR-STT-11 | OS 標準の認識が使えない端末のために、両 OS で同じモデルを使う**共通エンジン**を提供する。筆頭の候補は sherpa-onnx と ReazonSpeech のモデル、比較の対象は whisper.cpp とする（OQ-16）。利用者の Android で OS 標準の日本語の認識（ファイル入力）が使えなければ、MVP に繰り上げる（UD-14、OQ-05）。ML Kit GenAI は既定では採用しない（SEC-NET-06） | 共通 | P2 | P2 §7.2、UD-09・14、両版の代替エンジンの読み替え |
 | FR-STT-12 | 文字起こしの開始は設定（FR-SET-02）で切り替える。自動開始（既定で有効）なら確定の直後に始め、無効なら利用者の指示で始める。自動開始のときに別の会議を録音中なら、待ち行列に入れ、その録音が終わってから始める（NFR-PWR-02） | 共通 | MVP | 両版 |
@@ -318,8 +318,9 @@ Flutter エンジンの破棄・再生成と画面の作り直しは、会議の
    - 直前の連番の Chunk が使える（欠番・ファイル欠損・ハッシュ不一致でない）。
    - 間に空白区間がない。
    - 直前の WAV の実際の終わり（開始サンプル + サンプル数）が、後続の開始サンプルと一致する。
+   - エンジンが語の時刻を返す（返さなければ、重ねた部分の結果を捨てられない）。
 2. 満たさなければ重ねずに、後続の Chunk を先頭から通常どおり認識する。後続の先頭を、空白区間や欠落区間として扱わない。
-3. 境界ごとに判定を記録し、重ねなかった理由（`missing`・`file_missing`・`hash_mismatch`・`gap`・`discontinuous`・`first_chunk`）も記録する。空白区間があれば `gap`、終わりと開始が合わなければ `discontinuous` とする。重ねなかった境界では、除いたセグメントを 0 件と記録する。
+3. 境界ごとに判定を記録し、重ねなかった理由（`missing`・`file_missing`・`hash_mismatch`・`gap`・`discontinuous`・`first_chunk`・`engine_no_timing`）も記録する。空白区間があれば `gap`、終わりと開始が合わなければ `discontinuous`、エンジンが語の時刻を返さなければ `engine_no_timing` とする。重ねなかった境界では、除いたセグメントを 0 件と記録する。
 
 #### FR-STT-05 の詳細（版の扱い）
 
@@ -396,7 +397,7 @@ Flutter エンジンの破棄・再生成と画面の作り直しは、会議の
 
 | ID | 要件 | 対象 | フェーズ | 出典 |
 | --- | --- | --- | --- | --- |
-| FR-EXP-01 | 明示の操作で録音（Chunk の WAV 一式、または連結した 1 ファイル）を書き出す。複数のファイルは 1 つのアーカイブ（ZIP）にまとめる。iOS は共有シートで渡す。Android は、共有シートか、保存先を選ぶ画面（ストレージ アクセス フレームワーク）とし、基本設計で決める（OQ-07） | 共通 | MVP | Minutes README の ZIP 書き出し、両版 |
+| FR-EXP-01 | 明示の操作で録音（Chunk の WAV 一式、または連結した 1 ファイル）を書き出す。複数のファイルは 1 つのアーカイブ（ZIP）にまとめる。iOS は共有シートで渡す。Android は、保存先を選ぶ画面（ストレージ アクセス フレームワーク）で渡す（OQ-07） | 共通 | MVP | Minutes README の ZIP 書き出し、両版 |
 | FR-EXP-02 | 文字起こしをテキスト（タイムスタンプ付き）または Markdown で書き出す | 共通 | MVP | 両版 |
 | FR-EXP-03 | 書き出しの前に「書き出したファイルは本アプリの保護の外に出ます」と表示する（SEC-DAT-06） | 共通 | MVP | P1 §3.9、両版 |
 | FR-EXP-04 | メモリにしかない未保存の Chunk を、緊急の書き出しで保存できる | 共通 | MVP | P1 §3.4（`exportMemoryBacklog()`）、両版 |
@@ -454,7 +455,7 @@ Flutter エンジンの破棄・再生成と画面の作り直しは、会議の
 | --- | --- | --- | --- | --- |
 | NFR-PWR-01 | 60 分の録音での電池の消費と温度の状態の推移を実測する（保証しない） | 共通 | MVP | P1 §5 の流儀、両版 |
 | NFR-PWR-02 | 録音中は重い処理（文字起こし・要約）をしない。例外は、録音の開始時に中止を指示したが止める手段のない実行の残りだけとする（録音の開始を待たせず、新しい処理を始めず、結果を使わず、発生を記録する） | 共通 | MVP | P2 §20、両版 |
-| NFR-PWR-03 | 長い文字起こしは OS のバックグラウンド処理の仕組みを使い、端末の状態（温度・電池・省電力）に従う。候補は、iOS が継続処理のタスク（`BGContinuedProcessingTask`）、Android が WorkManager の長時間の実行とフォアグラウンドサービスとする。方式は基本設計で決める（OQ-03） | 共通 | MVP | 両版 |
+| NFR-PWR-03 | 長い文字起こしは OS のバックグラウンド処理の仕組みを使い、端末の状態（温度・電池・省電力）に従う。候補は、iOS が継続処理のタスク（`BGContinuedProcessingTask`）、Android がフォアグラウンドサービスとする。WorkManager は、通信の状態を調べる権限が加わるので候補にしない（SEC-NET-01）。方式は基本設計で決める（OQ-03） | 共通 | MVP | 両版 |
 
 ### 6.5 UX（使い勝手）
 
@@ -499,7 +500,7 @@ Minutes P2 §25 の Invariant 1〜10 を変えずに継承する。すべて両 
 | INV-01 | Live STT failure ≠ Recording failure | 録音中の文字起こし（P3）が失敗しても録音は止まらない。録音の経路は文字起こしの状態を参照しない | FR-REC-05、NFR-PWR-02 | P2 §25 Invariant 1、両版 |
 | INV-02 | AI failure ≠ Transcript loss | AI 議事録の失敗で文字起こしを失わない | FR-SUM-03・07 | P2 §25 Invariant 2、両版 |
 | INV-03 | STT failure ≠ Recording loss | 文字起こしは録音を読むだけで、失敗しても録音を失わない | FR-STT-01・06 | P2 §25 Invariant 3、両版 |
-| INV-04 | Queue failure ≠ Job metadata loss | ジョブの状態は永続化した表だけが記録であり、実行のきっかけ（iOS の継続処理タスク・Android の WorkManager など）が失われてもジョブは失われない | FR-STT-02、FR-RCV-04 | P2 §25 Invariant 4、両版 |
+| INV-04 | Queue failure ≠ Job metadata loss | ジョブの状態は永続化した表だけが記録であり、実行のきっかけ（iOS の継続処理タスク・Android のフォアグラウンドサービスなど）が失われてもジョブは失われない | FR-STT-02、FR-RCV-04 | P2 §25 Invariant 4、両版 |
 | INV-05 | Duplicate delivery ≠ Duplicate transcript | 同じ処理が重複して届いてもセグメントは重複しない | FR-STT-04、FR-SAV-03 | P2 §25 Invariant 5、両版 |
 | INV-06 | AI regeneration ≠ Manual note overwrite | AI 議事録を作り直しても手動ノートは上書きされない | FR-NOT-01・02 | P2 §25 Invariant 6、両版 |
 | INV-07 | VAD false negative ≠ Original audio loss | VAD が誤って無音と判定しても原音は消えない | FR-STT-10 | P2 §25 Invariant 7、両版 |
@@ -526,7 +527,7 @@ Minutes P2 §25 の Invariant 1〜10 を変えずに継承する。すべて両 
 | 文字起こし | faster-whisper（サーバー） | `SpeechAnalyzer`・`SpeechTranscriber` | 端末内の `SpeechRecognizer`（ファイル入力） | 認識の呼び出しはネイティブ | 言語のモデルは OS が取得する（SEC-NET-03）。エンジンを差し替えられる構成にする（FR-STT-14） |
 | 共通エンジン（P2） | — | sherpa-onnx か whisper.cpp | 同左 | 両 OS 共通のライブラリ | FR-STT-11、OQ-16 |
 | 文字起こしの統合・版の管理 | サーバー（Python） | Dart | Dart | Dart | 純粋な計算なので、両 OS で同じコードを使える |
-| ジョブの基盤 | SQLite の `processing_jobs`（lease・retry・sweeper） | 永続化したジョブ表と起動時の回収。実行のきっかけは継続処理のタスク | 永続化したジョブ表と起動時の回収。実行のきっかけは WorkManager | OQ-02・03 の結論による | ジョブ表が正（INV-04） |
+| ジョブの基盤 | SQLite の `processing_jobs`（lease・retry・sweeper） | 永続化したジョブ表と起動時の回収。実行のきっかけは継続処理のタスク | 永続化したジョブ表と起動時の回収。実行のきっかけはフォアグラウンドサービス | OQ-02・03 の結論による | ジョブ表が正（INV-04） |
 | 要約（P2） | Ollama | Foundation Models（端末内だけ） | Gemini Nano（AICore）、または OSS の実行環境 | 呼び出しはネイティブ。検証と版の管理は Dart | OQ-06 |
 | 手動ノート（P2） | BlockNote | Flutter のテキスト編集 | 同左 | Dart | AI は書き込まない。入力欄は SEC-PLT-06・09 を満たす |
 | 書き出し | ZIP の書き出し | ZIP と共有シート | ZIP と、共有シートかストレージ アクセス フレームワーク | ZIP は Dart で共通にできる。受け渡しはネイティブ | OQ-07 |
@@ -541,7 +542,7 @@ Minutes P2 §25 の Invariant 1〜10 を変えずに継承する。すべて両 
 | ID | 内容 | 対象 | 出典 |
 | --- | --- | --- | --- |
 | CON-01 | iOS: 最低の版は iOS 27.2 とする。Android: minSdk は 34（Android 14）、targetSdk と compileSdk は 37（Android 17）とする。下げる場合は、OS 標準の音声認識と端末内 LLM の提供条件を確かめ直す（Android の音声認識のファイル入力は API 33、単語の時刻は API 34。§11.5） | 共通 | UD-03、両版 |
-| CON-02 | 配布は自分の端末への導入だけとする。iOS: 無料の Personal Team で導入する。署名は約 7 日で失効するため、入れ直しが要る。入れ直しはアプリを削除せずに上書きで行う（削除すると録音が消える）。Personal Team で使えない capability に依存しない。Android: ADB で導入する。署名の期限切れはない。開発者認証が全世界へ広がる 2027 年の後も使えるかは OQ-15 で見張る | 共通 | UD-02、両版 |
+| CON-02 | 配布は自分の端末への導入だけとする。実データ用のアプリには、両 OS とも、Flutter の導入と実行のコマンド（`flutter install`・`flutter run`）を使わない。入っているアプリを、録音ごと消しうるためである（§11.9）。iOS: 無料の Personal Team で導入する。署名は約 7 日で失効するため、入れ直しが要る。入れ直しはアプリを削除せずに上書きで行う（削除すると録音が消える）。Personal Team で使えない capability に依存しない。Android: ADB で導入する。署名の期限切れはない。開発者認証が全世界へ広がる 2027 年の後も使えるかは OQ-15 で見張る | 共通 | UD-02、両版 |
 | CON-03 | 対象は iPhone と Android スマートフォンだけとする。iOS: Flutter のひな形は iPhone と iPad を対象にしているので、iPhone だけに変える（§11.4）。Android: マニフェストの機種の宣言はストアでの絞り込みに使われるもので、ADB での導入は制限できない（Android 版 §11.10.2）。対象外の機種では動作を保証しない | 共通 | UD-03、両版 |
 | CON-04 | 言語は、画面と共通の処理を Dart、iOS のネイティブ側を Swift 6 言語モード、Android のネイティブ側を Kotlin とする。画面は Flutter で作り、OS の部品が要る所（Live Activity など）だけをネイティブで作る。Flutter のひな形は Swift の設定が 5.0 なので変える（§11.4） | 共通 | 両版の読み替え、Web 確認（§11.4） |
 | CON-05 | P2 の要約は、端末内の LLM が使える端末に限る。iOS: Apple Intelligence に対応し、有効にした端末。Android: Gemini Nano（AICore）に対応した端末か、OSS の実行環境でモデルを動かせる端末 | 共通 | 両版 |
@@ -655,7 +656,7 @@ Android のビルドの道具の版（Flutter 3.50.4）:
 | OS | API | 提供される版 | 注意点 |
 | --- | --- | --- | --- |
 | iOS | `SpeechAnalyzer`・`SpeechTranscriber`・`AssetInventory` | iOS 26.0 以降 | 端末内で動く。日本語の言語アセットは OS が取得する。対応する言語は実行時に問い合わせる |
-| Android | `createOnDeviceSpeechRecognizer()`・`isOnDeviceRecognitionAvailable()` | API 31 以降 | 端末内の認識。通常の `createSpeechRecognizer()` は、音声をサーバーへ送る実装がありうる |
+| Android | `createOnDeviceSpeechRecognizer()`・`isOnDeviceRecognitionAvailable()` | API 31 以降 | 端末内の認識。通常の `createSpeechRecognizer()` は、音声をサーバーへ送る実装がありうる。端末内の認識の入口は、開発中の版で非推奨と示された（§11.9） |
 | Android | `checkRecognitionSupport()`・`triggerModelDownload()`・`EXTRA_AUDIO_SOURCE` | API 33 以降 | 認識サービスがファイル入力に対応しなければ、指定を無視してマイクを開く |
 | Android | `EXTRA_REQUEST_WORD_TIMING`・`EXTRA_REQUEST_WORD_CONFIDENCE` | API 34 以降 | 時刻と信頼度を返すかは認識サービスによる |
 
@@ -694,49 +695,75 @@ Android のビルドの道具の版（Flutter 3.50.4）:
 
 ### 11.8 未確認の事項
 
-基本設計の着手時か、「確かめる時期」に書いた時点で確かめる。確かめるまでは、設計の前提にしない。
+「確かめる時期」に書いた時点で確かめる。確かめるまでは、設計の前提にしない。基本設計は、どちらの結果でも進められるように、代わりの手段を決めてある。ここにない細かな事項は、各設計書の「断定しない事項」に置く。
 
 | 事項 | 関係する要件 | 確かめる時期 |
 | --- | --- | --- |
-| 利用者の Android で、端末内の認識が日本語のファイル入力・単語の時刻・信頼度に対応するか | OQ-05、UD-14 | 基本設計（文字起こし）。実機 |
-| Android の認識サービスがファイル入力を受け付けることを、認識の開始前に確かめる方法 | FR-STT-01 | 基本設計（文字起こし） |
-| Android で、Flutter エンジンを破棄した後も、フォアグラウンドサービスの中のネイティブの録音が続くこと | FR-REC-10 | 基本設計（録音）の最初に試作で確かめる（TST-INT-11、TST-DEV-15） |
-| iOS で、システムがシーンを切り離したときの Flutter エンジンの扱いと、録音への影響 | FR-REC-10 | 同上 |
+| 利用者の Android で、端末内の認識が日本語のファイル入力・単語の時刻・信頼度に対応するか | OQ-05、UD-14 | 詳細設計の前の試作（[transcription.md](../02-basic-design/transcription.md) §4.4） |
+| Android の認識サービスがファイル入力を受け付けることを、認識の開始前に確かめる方法が、実機で働くか。方法は [transcription.md](../02-basic-design/transcription.md) §4.3 で決めた | FR-STT-01 | 同じ試作 |
+| Android で、前面を離れた後も、ファイル入力の認識が続くか。認識サービスの共通の枠組みは、ファイル入力でもマイクの権限を確かめる（§11.9） | NFR-PWR-03、OQ-03 | 同じ試作（P-5） |
+| Android で、Flutter エンジンを破棄した後も、フォアグラウンドサービスの中のネイティブの録音が続くこと | FR-REC-10 | 詳細設計の前の試作（[dev-environment.md](../02-basic-design/dev-environment.md) §10）。その後は TST-INT-11・TST-DEV-15 |
+| iOS で、システムがシーンを切り離したときの、録音と Dart 側の処理への影響。エンジンは画面ではなくアプリが持つ設計にした（[architecture.md](../02-basic-design/architecture.md) §6） | FR-REC-10 | 実機（TST-DEV-15） |
 | iOS の継続処理タスクと Live Activity が、Personal Team のビルドで動くか | OQ-03・04 | 実機（TST-DEV-11・12） |
 | iOS の `SpeechTranscriber` の、日本語の言語アセットの取得の挙動 | FR-STT-07 | 実機（TST-STT-07） |
-| 無料の Personal Team の開発用の署名で入れた release ビルドのデータを、ペアリングした Mac から取り出せるか | SEC-APP-03、OQ-22 | 基本設計（開発環境）。実機 |
+| iOS で、音声認識の用途の文（`NSSpeechRecognitionUsageDescription`）がなくても `SpeechAnalyzer` が動くか | SEC-PRV-01 | 実機（TST-STT-07） |
+| 無料の Personal Team の開発用の署名で入れた release ビルドのデータを、ペアリングした Mac から取り出せるか | SEC-APP-03、OQ-22 | 実機（TST-SEC-13。手順は [dev-environment.md](../02-basic-design/dev-environment.md) §3.6） |
+| 上書きと、署名が失効した後の入れ直しで、アプリのデータが残るか | CON-02 | 最初の実録音の前（TST-DEV-16。手順は [dev-environment.md](../02-basic-design/dev-environment.md) §3.7） |
 | 共通エンジンの日本語の精度・速度・メモリの使用量と、iOS への組み込み方（Swift Package Manager） | FR-STT-11、OQ-16 | 共通エンジンの着手の前 |
-| Android で、アクセシビリティ上の機微の指定を Flutter の画面全体の View に付けたとき、中の要素まで効くか | SEC-PLT-08 | 基本設計（画面）。実機 |
-| Flutter の最新の安定版が、iOS 27.2 の実機と Xcode 27.2 以降の組み合わせで動くこと | CON-01・08 | 基本設計（開発環境） |
+| Android で、アクセシビリティ上の機微の指定を Flutter の画面全体の View に付けたとき、中の要素まで効くか。AOSP のソースの上では効く見込みである（[ui.md](../02-basic-design/ui.md) §1.1） | SEC-PLT-08 | 実機（TST-SEC-14） |
+| Flutter の最新の安定版が、iOS 27.2 の実機と Xcode 27.2 以降の組み合わせで動くこと | CON-01・08 | 最初の作業（[dev-environment.md](../02-basic-design/dev-environment.md) §10） |
+
+### 11.9 基本設計で確かめた技術情報
+
+2026-12-30 の基本設計で新しく確かめた事実のうち、要件に関わるものを挙げる。内容の詳細と出典の URL は、右の設計書にある。
+
+| 事項 | 関係する要件 | 詳細と出典 |
+| --- | --- | --- |
+| Flutter のルート isolate は、OS のメインスレッドで動く。アプリが用意したエンジンは、画面がなくても動き続ける | FR-REC-10、NFR-PRF-05 | [architecture.md](../02-basic-design/architecture.md) §1 |
+| Dart の標準の機能では、媒体までの書き出し（iOS の `F_FULLFSYNC`）と、ディレクトリの同期ができない | NFR-REL-04、FR-SAV 群 | [architecture.md](../02-basic-design/architecture.md) §1 |
+| Pigeon 31 で、知らせを流す方法が `@EventChannelApi` から `Stream<T>` を返すメソッドに変わった | NFR-MNT-06 | [architecture.md](../02-basic-design/architecture.md) §1 |
+| Flutter 3.50 で、SDK の中の Material の部品が非推奨になり、`material_ui` パッケージに移った | NFR-MNT-03 | [architecture.md](../02-basic-design/architecture.md) §1 |
+| Android は、アプリがファイルのハードリンクを作ることを禁じている | FR-SAV-01 | [storage.md](../02-basic-design/storage.md) §1（S1） |
+| Android の共有シートは、選ばれたアプリだけを知らせ、読み終えたかは分からない。iOS の共有シートは、完了か取り消しを知らせる | FR-EXP-01、SEC-DAT-06 | [export.md](../02-basic-design/export.md) §1（S1・S2） |
+| Android の `createOnDeviceSpeechRecognizer()` は、開発中の版（API レベル 10000）で非推奨と示された。API 37 までは使える。代わりに勧められた指定は、端末内で完結することを保証しない | FR-STT-01、SEC-NET-01 | [transcription.md](../02-basic-design/transcription.md) §1.1 |
+| Android の認識サービスの共通の枠組みは、ファイル入力でもマイクの権限を確かめる。権限は使用中だけのものなので、背面では拒まれうる | FR-STT-01、NFR-PWR-03 | [transcription.md](../02-basic-design/transcription.md) §1.1 |
+| Android の `mediaProcessing`・`dataSync` のサービスは、24 時間に合計 6 時間まで動ける。WorkManager は、通信の状態を調べる権限を加える | NFR-PWR-03、SEC-NET-01 | [transcription.md](../02-basic-design/transcription.md) §1.1 |
+| iOS の `SpeechAnalyzer` は、音声認識の許可の対象ではない | SEC-PRV-01 | [transcription.md](../02-basic-design/transcription.md) §1.1 |
+| Android の `FLAG_SECURE` は、画面の撮影に加えて、アシスタントによる読み取りも止める。`setRecentsScreenshotEnabled(false)` が止めるのは、最近の画面の画像だけである | SEC-APP-01、SEC-PLT-02 | [ui.md](../02-basic-design/ui.md) §1.1 |
+| Flutter の入力欄で、OS かキーボードが直接行うコピーは、アプリから置き換えられない | SEC-PLT-01 | [ui.md](../02-basic-design/ui.md) §1.1 |
+| iOS の Live Activity は、前面でだけ始められ、最長 8 時間で終わる | NFR-UX-03 | [ui.md](../02-basic-design/ui.md) §1.1 |
+| Personal Team の App ID は 10 個、端末は 3 台、1 台に入れられるアプリは 3 個までである | CON-02 | [dev-environment.md](../02-basic-design/dev-environment.md) §1.1 |
+| **`flutter install` は、入っているアプリを先に消してから入れる。** Android の `flutter run` も、上書きに失敗すると古いアプリを消す。どちらも録音がすべて消える | CON-02 | [dev-environment.md](../02-basic-design/dev-environment.md) §1.1 |
+| Flutter の Android の組み込みライブラリが、公開された受信口（`ProfileInstallReceiver`）をマニフェストに加える | SEC-APP-04 | [dev-environment.md](../02-basic-design/dev-environment.md) §1.1 |
 
 ## 12. 未解決事項（OQ）
 
-OQ-01〜15 は両版の同じ番号と同じ論点である。両版で結論が出ているものは出発点として書いたが、Flutter では前提が変わりうるため、基本設計で確かめてから決める。
+OQ-01〜15 は両版の同じ番号と同じ論点である。両版で結論が出ているものは出発点として書いたが、Flutter では前提が変わりうるため、基本設計で確かめてから決めた。2026-12-30 の基本設計の結論を「状態」に書き、一覧は [基本設計の索引](../02-basic-design/README.md) §3 に置く。
 
 | ID | 事項 | 決める場所 | 備考 | 状態 |
 | --- | --- | --- | --- | --- |
 | OQ-01 | 割り込みの後に自動で再開するか、会議を分けるか | — | FR-INT-02 | 解決（UD-08。同じ会議の続きとして自動で再開する） |
-| OQ-02 | メタデータの保存方式と、書き込みを Dart とネイティブのどちらが担うか | 基本設計（保存） | 両版は、OS 同梱の SQLite を薄い自作のラッパーで使うと決めた。Flutter では、Dart 側が止まっている間の録音の記録（FR-REC-10）をネイティブ側だけで書ける必要がある。2 つの側から同じ DB を開くかも論点になる。開く場合は、1 つの SQLite だけを使う（別々のコピーから開くと DB が壊れうる。§11.3） | 未解決 |
-| OQ-03 | 長い文字起こしのバックグラウンドでの実行方式 | 基本設計（文字起こし） | iOS 版の結論は、継続処理タスクを使い、使えなければ前面に戻ったときに再開すること。Android は、WorkManager の長時間の実行・フォアグラウンドサービスの種別と時間の上限・Doze を比べる。NFR-PWR-03 | 未解決 |
-| OQ-04 | ロック画面での録音の状態の表示 | 基本設計（画面）と実機 | iOS: Live Activity が Personal Team で動くか。Android: 常駐通知の公開用の版と Live Updates。NFR-UX-03、SEC-PLT-07 | 未解決 |
-| OQ-05 | 利用者の Android で、OS 標準の端末内認識が日本語のファイル入力に対応するか | 基本設計（文字起こし）と実機 | 対応しなければ、共通エンジンを MVP に繰り上げる（UD-14）。**影響が大きいので、最初に確かめる** | 未解決 |
+| OQ-02 | メタデータの保存方式と、書き込みを Dart とネイティブのどちらが担うか | 基本設計（保存） | 両版は、OS 同梱の SQLite を薄い自作のラッパーで使うと決めた。Flutter では、Dart 側が止まっている間の録音の記録（FR-REC-10）をネイティブ側だけで書ける必要がある。2 つの側から同じ DB を開くかも論点になる。開く場合は、1 つの SQLite だけを使う（別々のコピーから開くと DB が壊れうる。§11.3） | 解決（UD-18。[storage.md](../02-basic-design/storage.md) §7）。DB は Dart だけが書き、録音中のネイティブ側はファイルだけを書く |
+| OQ-03 | 長い文字起こしのバックグラウンドでの実行方式 | 基本設計（文字起こし） | iOS 版の結論は、継続処理タスクを使い、使えなければ前面に戻ったときに再開すること。Android は、WorkManager の長時間の実行・フォアグラウンドサービスの種別と時間の上限・Doze を比べる。NFR-PWR-03 | 方式は解決（[transcription.md](../02-basic-design/transcription.md) §9）。iOS は継続処理タスク、Android は上限時間のあるフォアグラウンドサービス。動作は TST-DEV-11 で確かめる |
+| OQ-04 | ロック画面での録音の状態の表示 | 基本設計（画面）と実機 | iOS: Live Activity が Personal Team で動くか。Android: 常駐通知の公開用の版と Live Updates。NFR-UX-03、SEC-PLT-07 | 方式は解決（[ui.md](../02-basic-design/ui.md) §6）。iOS は Live Activity、Android は常駐通知（Live Updates は使わない）。動作は TST-DEV-12 で確かめる |
+| OQ-05 | 利用者の Android で、OS 標準の端末内認識が日本語のファイル入力に対応するか | 基本設計（文字起こし）と実機 | 対応しなければ、共通エンジンを MVP に繰り上げる（UD-14）。**影響が大きいので、最初に確かめる** | 未解決。確かめ方と、結果ごとの進め方は決めた（[transcription.md](../02-basic-design/transcription.md) §4.4）。詳細設計の前に試作で確かめる |
 | OQ-06 | P2 の端末内 LLM の選定と、ML Kit のデータ送信の扱い | P2 の基本設計 | FR-SUM-01、SEC-NET-06 | 持ち越し（P2） |
-| OQ-07 | 書き出しの方式 | 基本設計（書き出し） | iOS 版の結論は、無圧縮の ZIP の自作と共有シート。Android は、共有シートとストレージ アクセス フレームワークの使い分けと、一時ファイルの消し方が論点（共有の完了は確実には受け取れない）。FR-EXP-01、SEC-DAT-06 | 未解決 |
-| OQ-08 | 空き容量の警告の閾値と、空き容量の取り方 | 基本設計（保存） | 両版の値を出発点にする: 予備 200 MB。段階 1 は、開始時に 120 分未満、録音中に 30 分未満。段階 2 は 10 分未満。TST-DEV-06 で見直す | 未解決 |
-| OQ-09 | 書きかけの Chunk への逐次の追記で、強制終了のときの損失の上限を 30 秒より短くできるか | 基本設計（保存） | 両版の結論は、約 1 秒ごとの追記で約 1 秒を目標とすること。要件の上限（30 秒）は、実測するまで変えない。NFR-REL-04 | 未解決 |
-| OQ-10 | 保存データの保護の強さと、ロック中の処理の両立 | 基本設計（保存） | Android は UD-11。iOS 版の結論は、処理中は `completeUntilFirstUserAuthentication`、未完了がなくなったら `complete` に強めること。SEC-DAT-01・02 | iOS は未解決。Android は解決（UD-11） |
-| OQ-11 | 入力の無音化の検出の方法と、空白区間の境界（Android） | 基本設計（録音） | Android 版 BD-REC-07 を出発点にする。FR-INT-01 | 未解決 |
+| OQ-07 | 書き出しの方式 | 基本設計（書き出し） | iOS 版の結論は、無圧縮の ZIP の自作と共有シート。Android は、共有シートとストレージ アクセス フレームワークの使い分けと、一時ファイルの消し方が論点（共有の完了は確実には受け取れない）。FR-EXP-01、SEC-DAT-06 | 解決（[export.md](../02-basic-design/export.md) §1）。無圧縮の ZIP を自作し、iOS は共有シート、Android は保存先を選ぶ画面で渡す |
+| OQ-08 | 空き容量の警告の閾値と、空き容量の取り方 | 基本設計（保存） | 両版の値を出発点にする: 予備 200 MB。段階 1 は、開始時に 120 分未満、録音中に 30 分未満。段階 2 は 10 分未満。TST-DEV-06 で見直す | 解決（[storage.md](../02-basic-design/storage.md) §10）。両版の値を引き継ぐ。TST-DEV-06 で見直す |
+| OQ-09 | 書きかけの Chunk への逐次の追記で、強制終了のときの損失の上限を 30 秒より短くできるか | 基本設計（保存） | 両版の結論は、約 1 秒ごとの追記で約 1 秒を目標とすること。要件の上限（30 秒）は、実測するまで変えない。NFR-REL-04 | 解決（[storage.md](../02-basic-design/storage.md) §4）。約 1 秒ごとに追記する。要件の上限は、TST-DEV-05 で実測するまで変えない |
+| OQ-10 | 保存データの保護の強さと、ロック中の処理の両立 | 基本設計（保存） | Android は UD-11。iOS 版の結論は、処理中は `completeUntilFirstUserAuthentication`、未完了がなくなったら `complete` に強めること。SEC-DAT-01・02 | 解決（iOS は [storage.md](../02-basic-design/storage.md) §11.1、Android は UD-11）。動作は TST-DEV-03・10 で確かめる |
+| OQ-11 | 入力の無音化の検出の方法と、空白区間の境界（Android） | 基本設計（録音） | Android 版 BD-REC-07 を出発点にする。FR-INT-01 | 解決（[recording.md](../02-basic-design/recording.md) §7.2） |
 | OQ-12 | Bluetooth 機器のマイクを録音に使うか（Android） | — | Android 版の決定（BD-REC-10）を FR-INT-03 に反映した | 解決（MVP では使わない） |
-| OQ-13 | メーカー独自の省電力機能への対策（Android） | 基本設計（録音）と実機 | 状態の表示と OS の設定画面への導線だけとし、直接の除外は求めない（Android 版 BD-REC-14 を FR-INT-08 に反映した）。機種ごとの効果は TST-DEV-14 で記録する | 方針は解決 |
+| OQ-13 | メーカー独自の省電力機能への対策（Android） | 基本設計（録音）と実機 | 状態の表示と OS の設定画面への導線だけとし、直接の除外は求めない（Android 版 BD-REC-14 を FR-INT-08 に反映した）。機種ごとの効果は TST-DEV-14 で記録する | 解決（[recording.md](../02-basic-design/recording.md) §9） |
 | OQ-14 | サードパーティー製のキーボードへの対策 | — | SEC-PLT-06 | 解決（UD-12） |
 | OQ-15 | 開発者認証の全世界への拡大（2027 年）の後も、ADB で自分の端末へ導入できるか（Android） | 拡大の前に再確認 | CON-02。Android 版が 2026-12-06 に、ADB の記述が残っていることを確かめた | 未解決 |
 | OQ-16 | 共通エンジンの選定（モデル・組み込み方・モデルの入れ方） | 共通エンジンの着手の前 | §11.6。モデルの入れ方は、アプリへの同梱と、利用者によるファイルの取り込みを比べる。アプリによるダウンロードには通信の権限が要る（SEC-NET-04） | 未解決 |
-| OQ-17 | 状態管理のライブラリを使うか、どれを使うか | 基本設計（構成） | 候補は、Flutter の標準の機能・Riverpod・Bloc | 未解決 |
+| OQ-17 | 状態管理のライブラリを使うか、どれを使うか | 基本設計（構成） | 候補は、Flutter の標準の機能・Riverpod・Bloc | 解決（UD-20）。Flutter の標準の機能だけで行う |
 | OQ-18 | Flutter の Intel Mac への対応が終わる時期と影響 | 2027 年 4 月の前に再確認 | CON-11、§11.2 | 未解決 |
-| OQ-19 | アプリ ID（Bundle ID・applicationId）の値と、デバッグビルドの ID の分け方 | 基本設計（開発環境）。オーナー確認 | CON-09。**最初の実録音の前に必ず決める** | 未解決 |
-| OQ-20 | 録音の中核（Chunk の分割・WAV・ハッシュ・リサンプリング）を、Swift と Kotlin の 2 つの実装にするか、共通のライブラリにするか | 基本設計（録音） | 共通のライブラリ（C++ など）は、結果をそろえやすいが、言語とビルドの手間が増える。2 つの実装は、OS の API になじむが、食い違いを試験で防ぐ必要がある（NFR-MNT-07） | 未解決 |
-| OQ-21 | 基本設計・詳細設計を作る順番 | 要件定義の後 | 両版は、録音と保存を先に作った | 未解決 |
-| OQ-22 | iOS の release ビルドのデータを、開発用の署名のままで守れるか | 基本設計（開発環境）と実機 | §11.8。取り出せる場合は、残る危険として明記する。SEC-APP-03 | 未解決 |
+| OQ-19 | アプリ ID（Bundle ID・applicationId）の値と、デバッグビルドの ID の分け方 | 基本設計（開発環境）。オーナー確認 | CON-09。**最初の実録音の前に必ず決める** | 分け方は解決（[dev-environment.md](../02-basic-design/dev-environment.md) §3.2）。開発用は末尾に `.dev` を付ける。**値は候補を挙げた。iOS の実機へ初めて入れる前に、オーナーが確定する** |
+| OQ-20 | 録音の中核（Chunk の分割・WAV・ハッシュ・リサンプリング）を、Swift と Kotlin の 2 つの実装にするか、共通のライブラリにするか | 基本設計（録音） | 共通のライブラリ（C++ など）は、結果をそろえやすいが、言語とビルドの手間が増える。2 つの実装は、OS の API になじむが、食い違いを試験で防ぐ必要がある（NFR-MNT-07） | 解決（UD-19。[recording.md](../02-basic-design/recording.md) §2）。Swift と Kotlin の 2 つの実装にする |
+| OQ-21 | 基本設計・詳細設計を作る順番 | 要件定義の後 | 両版は、録音と保存を先に作った | 基本設計は解決（UD-17）。詳細設計は、試作の後に始める |
+| OQ-22 | iOS の release ビルドのデータを、開発用の署名のままで守れるか | 基本設計（開発環境）と実機 | §11.8。取り出せる場合は、残る危険として明記する。SEC-APP-03 | 確かめるまでの前提と、確かめ方は解決（[dev-environment.md](../02-basic-design/dev-environment.md) §3.6）。結果は TST-SEC-13 で記録する |
 
 ## 13. 用語集
 
