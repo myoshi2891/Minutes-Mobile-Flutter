@@ -348,7 +348,7 @@ release ビルドの成果物では、次のものを検出したら失敗とす
 
 | 成果物 | 検出するもの | 対応する要件 |
 | --- | --- | --- |
-| Android のマージ後のマニフェスト | 許可リストにない権限（INTERNET など）、`allowBackup` が `"false"` でないこと（書かれていない場合を含む）、`dataExtractionRules` の欠落、`usesCleartextTraffic="true"`、`debuggable="true"`、ランチャー以外の `exported="true"` と intent-filter、`PROCESS_TEXT` の `<queries>`、ディープリンクの処理が無効になっていないこと、`requestLegacyExternalStorage`、`sharedUserId`、公開した ContentProvider | SEC-NET-01・05、SEC-DAT-03・04、SEC-APP-03・04、SEC-PLT-04・09、SEC-PRV-03 |
+| Android のマージ後のマニフェスト | 許可リストにない権限（INTERNET など）、`allowBackup` が `"false"` でないこと（書かれていない場合を含む）、`dataExtractionRules` の欠落、`usesCleartextTraffic` が `"false"` でないこと（書かれていない場合を含む）、`debuggable="true"`、ランチャー以外の `exported="true"` と intent-filter、`PROCESS_TEXT` の `<queries>`、ディープリンクの処理が無効になっていないこと、`requestLegacyExternalStorage`、`sharedUserId`、公開した ContentProvider | SEC-NET-01・05、SEC-DAT-03・04、SEC-APP-03・04、SEC-PLT-04・09、SEC-PRV-03 |
 | 上のマニフェストが参照する `dataExtractionRules` の XML | `<cloud-backup>` と `<device-transfer>` のどちらかの節がないこと、どちらかの節に、全体を除外していないドメイン（`root`・`file`・`database`・`sharedpref`・`external`・`device_root`・`device_file`・`device_database`・`device_sharedpref`）か `<include>` があること、参照先を読めないこと | SEC-DAT-03 |
 | 上のマニフェストが参照する Network Security Config の XML（参照がある場合） | `<base-config>` か `<domain-config>`（入れ子を含む）の、平文の通信の許可（`cleartextTrafficPermitted="true"`）と利用者が追加した CA の許可（`<certificates src="user">`）、参照先を読めないこと | SEC-NET-05 |
 | Android の release ビルドの署名 | デバッグ用の鍵による署名 | SEC-KEY-02、CON-09 |
