@@ -223,7 +223,7 @@ sequenceDiagram
 | 追記の滞りの上限 | 25 秒分 | 本節 |
 | 書き込み待ちを表示するまでの時間 | 5 秒 | §10（FR-SAV-05） |
 | メモリの保持の上限 | 20 枠（約 10 分・約 18 MiB）。完成した Chunk が 19 枠を使ったら停止する | §10（FR-SAV-04 の例外） |
-| 停止の後、保存の試行の終わりを待つ上限 | 10 秒 | §6.2 |
+| 停止の後、停止の記録と保存の試行の終わりを待つ上限（合わせて） | 10 秒 | §6.2 |
 | 再試行の間隔 | 1 秒から倍々、上限 30 秒 | §5・§10 |
 
 ---
@@ -262,7 +262,7 @@ Dart の純粋な関数とする。入力は、ネイティブ側が返す**あ�
 | すべての Chunk のファイルとその記録があり、ヘッダが正しい | `file_missing`・`record_missing`・`invalid_header` |
 | SHA-256 が記録と一致する | `hash_mismatch`・`partially_restored` |
 | 復旧で隔離した連番がない | `quarantined` |
-| 保存の途中の Chunk と、メモリに保持した Chunk がない | `saving`・`held_in_memory` |
+| 保存の途中の Chunk・停止の記録と、メモリに保持した Chunk がない | `saving`・`held_in_memory` |
 | 未保存の記録がない | `unsaved_record` |
 | 長さの分からない中断がない（BD-STO-13） | `unknown_interruption` |
 
@@ -275,7 +275,7 @@ Dart の純粋な関数とする。入力は、ネイティブ側が返す**あ�
 
 ```mermaid
 flowchart TB
-    A["停止（ネイティブ側）<br/>末尾の Chunk の保存を試み、meeting.json に停止を記録"] --> B["お知らせ: 保存の試行がすべて終わった<br/>（成否を問わない。10 秒を超えたら、写しで理由を先に示す）"]
+    A["停止（ネイティブ側）<br/>末尾の Chunk の保存を試み、meeting.json に停止を記録"] --> B["お知らせ: 保存の試行がすべて終わった<br/>（成否を問わない。停止の記録も含めて 10 秒を超えたら、停滞を知らせて先へ進む）"]
     B --> C["finalizing（Dart 側）"]
     C --> D{"確定の条件"}
     D -->|"満たす"| E["finalized<br/>確定方式 = barrier"]
