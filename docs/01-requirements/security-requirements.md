@@ -348,10 +348,17 @@ release ビルドの成果物では、次のものを検出したら失敗とす
 
 | 成果物 | 検出するもの | 対応する要件 |
 | --- | --- | --- |
-| Android のマージ後のマニフェスト | 許可リストにない権限（INTERNET など）、`allowBackup="true"`、`dataExtractionRules` の欠落、`usesCleartextTraffic="true"`、`debuggable="true"`、ランチャー以外の `exported="true"` と intent-filter、`PROCESS_TEXT` の `<queries>`、ディープリンクの処理が無効になっていないこと、`requestLegacyExternalStorage`、`sharedUserId`、公開した ContentProvider | SEC-NET-01・05、SEC-DAT-03・04、SEC-APP-03・04、SEC-PLT-04・09、SEC-PRV-03 |
+| Android のマージ後のマニフェスト | 許可リストにない権限（INTERNET など）、`allowBackup` が `"false"` でないこと（書かれていない場合を含む）、`dataExtractionRules` の欠落、`usesCleartextTraffic="true"`、`debuggable="true"`、ランチャー以外の `exported="true"` と intent-filter、`PROCESS_TEXT` の `<queries>`、ディープリンクの処理が無効になっていないこと、`requestLegacyExternalStorage`、`sharedUserId`、公開した ContentProvider | SEC-NET-01・05、SEC-DAT-03・04、SEC-APP-03・04、SEC-PLT-04・09、SEC-PRV-03 |
+| 上のマニフェストが参照する `dataExtractionRules` の XML | `<cloud-backup>` と `<device-transfer>` のどちらかの節がないこと、どちらかの節に、全体を除外していないドメイン（`root`・`file`・`database`・`sharedpref`・`external`・`device_root`・`device_file`・`device_database`・`device_sharedpref`）か `<include>` があること、参照先を読めないこと | SEC-DAT-03 |
+| 上のマニフェストが参照する Network Security Config の XML（参照がある場合） | `<base-config>` か `<domain-config>`（入れ子を含む）の、平文の通信の許可（`cleartextTrafficPermitted="true"`）と利用者が追加した CA の許可（`<certificates src="user">`）、参照先を読めないこと | SEC-NET-05 |
 | Android の release ビルドの署名 | デバッグ用の鍵による署名 | SEC-KEY-02、CON-09 |
 | iOS の `Info.plist`・entitlements | ATS の例外、`UIFileSharingEnabled`・`LSSupportsOpeningDocumentsInPlace`、許可リストにない用途の文・capability・URL スキーム、ローカルネットワークの宣言（開発の道具のもの）、ディープリンクの処理が無効になっていないこと | SEC-NET-05、SEC-DAT-04、SEC-APP-03、SEC-PLT-04、SEC-PRV-03 |
 | iOS のプライバシーマニフェスト | 収集するデータ・トラッキングの申告、許可リストにない理由コード（プラグインのものを含む） | SEC-PRV-03 |
+
+参照先の XML の中身まで調べる理由は次のとおり（2026-12-30 に公式の文書で確認）。
+
+- `dataExtractionRules` に節がない方式は、ほぼすべてのデータが対象になる。`allowBackup="false"` でも、端末間の移行が止まらない機種がある（<https://developer.android.com/identity/data/autobackup>）。このため、この検査に通っても、実機での復元と端末間の移行の両方の確認（TST-DEV-08）は省けない。
+- Network Security Config があると、`usesCleartextTraffic` の指定は無視される（<https://developer.android.com/guide/topics/manifest/application-element>）。
 
 ### 10.2 PR のセキュリティチェックリスト
 
