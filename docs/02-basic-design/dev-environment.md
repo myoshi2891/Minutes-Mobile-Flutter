@@ -457,6 +457,7 @@ flowchart LR
 - 規則ごとに、言語ごとの違反例・正常例・例外の場所の例を置く。検査は毎回、違反例をすべて検出し、正常例を検出しないことを確かめてから、本番のコードを調べる。
 - 独自の規則は、コメントで止められないようにする。例外は台帳の「例外の場所」にだけ書く。
 - 既成の規則を止めるコメントには理由を書かせ、件数を表示する。
+- **例外: Android Lint の `UnspecifiedImmutableFlag` は、理由を書いても止めさせない。** 止めると、`PendingIntent` の指定の漏れ（§8.2）を見逃すためである。止めるコメント（`//noinspection`）と注釈（`@Suppress`・`@SuppressWarnings`・`@SuppressLint`）を、この規則を名指しするものも、ほかの規則とまとめて止めるものも禁止する。独自の規則 `no_mutable_pending_intent` で見つけて失敗にし、この検査だけは、コメントと文字列を除かずに調べる。
 
 ---
 
@@ -548,7 +549,7 @@ Apple の Team の識別子、端末の識別子、開発機の絶対パス、�
 
 | 見つけるもの | 検査 | §8.1 の組 |
 | --- | --- | --- |
-| `FLAG_MUTABLE` の指定 | 独自の規則 `no_mutable_pending_intent`（§6.2） | 整形と解析 |
+| `FLAG_MUTABLE` の指定、`UnspecifiedImmutableFlag` を止めるコメントと注釈 | 独自の規則 `no_mutable_pending_intent`（§6.2） | 整形と解析 |
 | `FLAG_IMMUTABLE` も `FLAG_MUTABLE` もない | Android Lint の `UnspecifiedImmutableFlag`（S24） | release ビルド |
 
 依存のライブラリの中のものは、この検査では見つからない。依存を足す・上げるときの中身の検査（SEC-SUP-08）で確かめる。

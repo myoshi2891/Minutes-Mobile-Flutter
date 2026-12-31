@@ -332,7 +332,7 @@ Android で INTERNET 権限を足すことと、iOS でアプリが通信を始�
 | no_text_selection | `SelectableText`・`SelectionArea`・`SelectableRegion` | `.textSelection(` | `SelectionContainer`・`textIsSelectable` | なし | SEC-PLT-01 |
 | no_raw_text_field（新規） | `TextField(`・`TextFormField(`・`CupertinoTextField(`・`EditableText(` | — | — | 入力欄の型 | SEC-PLT-06・09 |
 | no_share_link | `share_plus` などの共有のパッケージ | `ShareLink`（共有の完了を受け取れないため、例外の場所でも禁止）・`UIActivityViewController` | `Intent.ACTION_CREATE_DOCUMENT`。`Intent.ACTION_SEND`・`Intent.createChooser(`（共有シートを使わないため、例外の場所でも禁止） | 書き出しの型 | SEC-DAT-06 |
-| no_mutable_pending_intent（新規） | — | — | `FLAG_MUTABLE`・`PendingIntentCompat`（変更できるかを引数で選べるため） | なし | SEC-APP-04 |
+| no_mutable_pending_intent（新規） | — | — | `FLAG_MUTABLE`・`PendingIntentCompat`（変更できるかを引数で選べるため）、Android Lint の `UnspecifiedImmutableFlag` を止めるコメントと注釈 | なし | SEC-APP-04 |
 | no_webkit | WebView のパッケージ（`webview_flutter` など） | `WKWebView`・`import WebKit` | `android.webkit.WebView`・`androidx.webkit` | なし | SEC-PLT-05 |
 | no_spotlight_user_activity | ショートカットのパッケージ（`quick_actions` など） | `CoreSpotlight`・`NSUserActivity`・`import AppIntents` | `ShortcutManager`・`ShortcutManagerCompat`・AppSearch・AppFunctions・Slice | なし | SEC-PLT-02 |
 | no_direct_clock | `DateTime.now()`・`Stopwatch` | `Date()`・`Date.now`・`ContinuousClock`・`SuspendingClock`・`DispatchTime.now()` | `System.currentTimeMillis()`・`System.nanoTime()`・`SystemClock.*`・`Instant.now()`・`LocalDateTime.now()`・`Date()`・`Clock.system*`・`TimeSource.Monotonic` | 注入する本番の実装（SystemDependencies） | FR-REC-04、TST-GEN-01・07 |
