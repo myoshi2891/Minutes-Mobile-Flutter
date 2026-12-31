@@ -68,10 +68,10 @@
 | --- | --- | --- |
 | Flutter SDK（Dart を含む） | 3.50.4（Dart 3.14.4） | `pubspec.yaml` の `environment` に 1 つの版だけを書く。配布ファイルの SHA-256 を `tools/versions` に書く |
 | Xcode・iOS SDK | 27.2 | 検査が版を照合する |
-| JDK | 17 の系列 | Flutter と Gradle が使う JDK を指定し、検査が系列を照合する。JDK の自動取得は止める |
+| JDK | Eclipse Temurin 17.0.21.1+2 | 配布元は Eclipse Adoptium（S27）。Android Gradle Plugin 9.3 が既定とする 17 の系列の、最新の版である（S26）。配布ファイルの SHA-256 を `tools/versions` に書く。Flutter と Gradle が使う JDK をこれに指定し、検査が、その JDK の `release` ファイルにある版と配布元を、`tools/versions` の値と照合する。17 の系列であることだけでは合格にしない。JDK の自動取得は止める。ライセンスは、オーナーの承認を待っている（[README.md](README.md) §5.1） |
 | Android SDK | Platform 37 | `compileSdk` と `targetSdk` を数値で書く |
 | Android NDK | 28.2.13676358 | Flutter 3.50.4 の既定。SQLite のビルドに使う |
-| Android Gradle Plugin | 9.3.3 | ひな形の版（9.3.1）を出発点に、同じ 9.3 系の最新の修正版へ上げる。9.3.1 の Android Lint は JDK 17 で異常終了することがあり、9.3.2 で直った（S26）。Lint は必須の検査で（TST-CI-01）、JDK は 17 に固定しているためである。Flutter の対応表の最新（9.4）を超えないので、CON-10 の範囲に収まる。中身は Gradle の検証メタデータで照合する |
+| Android Gradle Plugin | 9.3.3 | ひな形の版（9.3.1）を出発点に、同じ 9.3 系の最新の修正版へ上げる。9.3.1 の Android Lint は JDK 17 で異常終了することがあり、9.3.2 で直った（S26）。Lint は必須の検査で（TST-CI-01）、JDK は 17 の系列の版に固定しているためである。Flutter の対応表の最新（9.4）を超えないので、CON-10 の範囲に収まる。中身は Gradle の検証メタデータで照合する |
 | Gradle・Kotlin | 9.5.0・2.4.20 | ひな形の版をそのまま使う（CON-10）。Android Gradle Plugin 9.3 系が求める Gradle も 9.5.0 である（S26）。Gradle は配布ファイルと wrapper の JAR の SHA-256 を照合する |
 | SQLite | 3.55.0 | `third_party/sqlite/` に置く。公式のページの SHA3-256 と照合してから、`sqlite3.c` の SHA-256 を台帳に書く（[storage.md](storage.md) §7） |
 | SwiftLint・SwiftFormat | 0.65.1・0.64.8 | `tools/versions` に配布ファイルと SHA-256 を書く |
@@ -119,11 +119,22 @@
 | 試験用の仕掛け（[recording.md](recording.md) §13.2）と差し替え | 入らない | 入る |
 | Android の署名 | リリースの鍵（§3.3） | 開発機のデバッグ用の鍵 |
 | iOS の署名 | Personal Team | Personal Team |
+| Android の CPU の種類（§4.3） | arm64 だけ | arm64 と、エミュレーター用の x86_64 |
 | 使う場面 | 日常の録音と、本番の構成で行う実機の試験 | 開発、シミュレーター・エミュレーターの試験、仕掛けの要る実機の試験 |
 
 - フレーバーを指定しないときは `dev` になるようにする（`pubspec.yaml` の `default-flavor`）。指定を忘れても、実データ用のアプリには触れない。
 - Android では、`prod` の debug と profile の組み合わせを作らない。iOS では、`prod` に当たる構成を `Release-prod` だけにする。
-- 開発用の release ビルドは、アプリ ID・表示・仕掛けのほかは、実データ用と同じ設定でビルドする。
+- 開発用の release ビルドは、次の 5 つのほかは、実データ用と同じ設定でビルドする。違いを足すときは、この表も直す。`dev` の試験の結果を `prod` の結果として扱えるかは、違いごとに次のとおり判断する。
+
+| 違い | `dev` の結果を `prod` の結果として扱えるもの | `prod` で確かめるもの |
+| --- | --- | --- |
+| アプリ ID（iOS の拡張の ID と、Android のアプリ専用の権限の名前も変わる） | 録音・保存・確定・文字起こしの動作 | ID と署名の情報に左右されるもの（データの取り出し。§3.6 の 4） |
+| 表示（名前・アイコンの色・「開発用」の帯） | 画面の操作と文言 | 帯のない画面の配置と、ロック画面・通知に出る名前とアイコン |
+| 試験用の仕掛けと差し替え | 仕掛けを使わずに行った試験。仕掛けで起こした試験は、起こした事象の後の動作だけ | 仕掛けが入っていないこと（§8.2） |
+| Android の署名（リリースの鍵・デバッグ用の鍵） | 同じ鍵で上書きした後に、データが残ること（TST-DEV-16） | リリースの鍵で署名され、指紋が台帳と同じこと（§3.3・§8.2） |
+| Android の CPU の種類 | arm64 の実機での結果 | APK の中身が arm64 だけであること（§8.2）。x86_64 のエミュレーターの結果は、実機の結果として扱わない |
+
+- iOS で、`get-task-allow` のない署名を `prod` に採用したら（§3.6 の 2）、iOS の署名も違いに加える。
 
 ### 3.2 アプリ ID の決め方
 
@@ -396,7 +407,7 @@ flowchart LR
 | Android のビルドのプラグイン（自分の設定） | `google()`・`mavenCentral()` | 同上 |
 | Flutter の Gradle プラグインが使うもの | Gradle Plugin Portal | 同上（取り込んだビルドにも効く） |
 | iOS のパッケージ | 外部のものはない | `Package.resolved` に外部のものが現れたら失敗 |
-| Flutter SDK・道具・SQLite | 公式の配布元 | `tools/versions` の SHA-256 |
+| Flutter SDK・JDK・道具・SQLite | 公式の配布元 | `tools/versions` の SHA-256 |
 
 - **`pubspec.lock` を作る・変えるとき**: `--enforce-lockfile` は、`pubspec.lock` が `pubspec.yaml` の正しい解決になっていなければ失敗する（S25）。初回の作成と、意図した依存の追加・版の更新のときだけ、これを付けずに依存を解決してよい。その後は、次の順で確かめる。
   1. 生成された `pubspec.lock` を、`pubspec.yaml` と同じ PR に入れる。
@@ -691,7 +702,7 @@ flowchart LR
 | --- | --- | --- |
 | 独自の規則 | 違反例を見つけ、正常例を見つけない。例外の場所の外では見つける | TST-CI-03 |
 | 秘密情報と追跡 | 試験用の鍵の形の文字列、音声ファイル、証明書を強制的に足して失敗する | TST-CI-04 |
-| 依存 | 許可リストにないパッケージ・ライセンス・フック・取得元を足して失敗する。ロックファイルを 1 文字変えて失敗する | TST-CI-05 |
+| 依存 | 許可リストにないパッケージ・ライセンス・フック・取得元を足して失敗する。ロックファイルを 1 文字変えて失敗する。17 の系列でも、記録と違う版か配布元の JDK を指定すると失敗する | TST-CI-05 |
 | 成果物 | §8.2 の項目を 1 つずつ壊した成果物で失敗する。`dev` の成果物で失敗する | TST-SEC-03・04・12 |
 | 導入 | 署名の違うアプリ・古い番号のアプリを上書きしようとして、アンインストールせずに止まる（開発用のアプリで行う）。`dev` を指定して `prod` の成果物を入れようとすると、導入の前に止まる | §3.7 の 4 |
 | 上書きと失効の後の入れ直し | 会議・設定・DB・文字起こしの版が残り、復旧が誤って動かない | TST-DEV-16 |
@@ -753,3 +764,4 @@ flowchart LR
 | S24 | Android Lint の `UnspecifiedImmutableFlag`（2026-12-31 確認）: <https://googlesamples.github.io/android-custom-lint-rules/checks/UnspecifiedImmutableFlag.md.html> |
 | S25 | `dart pub get` の `--enforce-lockfile`（2026-12-31 確認）: <https://dart.dev/tools/pub/cmd/pub-get> |
 | S26 | Android Gradle Plugin 9.3 の変更点（必要な Gradle と JDK、9.3.2 と 9.3.3 で直った不具合。2026-12-31 確認）: <https://developer.android.com/build/releases/agp-9-3-0-release-notes> |
+| S27 | Eclipse Temurin 17.0.21.1+2 の配布（版と SHA-256。2026-12-31 確認）: <https://github.com/adoptium/temurin17-binaries/releases/tag/jdk-17.0.21.1%2B2> |

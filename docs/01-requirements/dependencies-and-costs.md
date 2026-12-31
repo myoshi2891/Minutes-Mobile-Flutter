@@ -10,7 +10,7 @@
 
 **運用ルール（UD-05）**: ライブラリは最新の安定版を使い、サードパーティー製品は無償のものに限る。**費用が発生するものは、オーナーの確認を得るまで採用しない。**
 
-**現在の状態（2026-12-30）**: 基本設計で、採用する依存と版を決めた（§3.2〜3.4 の「採用」の表）。Flutter のプロジェクトを作るときに入れる。SQLite はパブリックドメインで、許可した種類のライセンスに当たらないので、オーナーの承認を得た（UD-21）。費用が発生するものは採用していない。
+**現在の状態（2026-12-30）**: 基本設計で、採用する依存と版を決めた（§3.2〜3.4 の「採用」の表）。Flutter のプロジェクトを作るときに入れる。SQLite はパブリックドメインで、許可した種類のライセンスに当たらないので、オーナーの承認を得た（UD-21）。JDK（Eclipse Temurin）は GPL-2.0 なので、オーナーの承認を待っている（§3.3）。費用が発生するものは採用していない。
 
 ## 1. 費用が発生しうる項目（COST）
 
@@ -173,12 +173,13 @@ BD-ARC-16・BD-DEV-07 で決めた。2026-12-30 に、Dart の 4 件は配布物
 | [ktfmt](https://github.com/Kotlin/ktfmt/releases) | Kotlin の整形 | Apache-2.0 | 0.65.1（2026-11-25） | 下の SHA-256 |
 | [gitleaks](https://github.com/gitleaks/gitleaks/releases) | 秘密情報の検出（SEC-SUP-03） | MIT | 8.30.1（2026-03-21） | 下の SHA-256。コマンドの道具を直接使う（§3.6） |
 | [Gradle](https://github.com/gradle/gradle/releases/tag/v9.5.0) | Android のビルド | Apache-2.0 | 9.5.0（2026-04-28） | 下の SHA-256。最新は 9.9.4 だが、版は CON-10 の範囲に合わせる |
+| [Eclipse Temurin](https://github.com/adoptium/temurin17-binaries/releases/tag/jdk-17.0.21.1%2B2)（JDK） | Android のビルドと、Kotlin の検査・テストの実行 | GPL-2.0（Classpath Exception 付き）。**オーナーの承認待ち（UD-05）。承認されるまで導入しない** | 17.0.21.1+2（2026-11-18。2026-12-31 確認） | 下の SHA-256。配布元は Eclipse Adoptium。最新の長期サポートの系列は 25 だが、Android Gradle Plugin 9.3 が既定とする 17 の系列に合わせる（[dev-environment.md](../02-basic-design/dev-environment.md) §2.1） |
 | [Android Gradle Plugin](https://dl.google.com/android/maven2/com/android/tools/build/gradle/maven-metadata.xml)（Android Lint を含む） | Android のビルド・静的解析 | Apache-2.0 | 9.3.3（2026-09-17） | Gradle の検証メタデータ。最新は 9.5.3 だが、版は CON-10 の範囲に合わせる。ひな形の版（9.3.1）は、JDK 17 で Lint が異常終了することがあるので使わない（[dev-environment.md](../02-basic-design/dev-environment.md) §2.1） |
 | [Kover](https://github.com/Kotlin/kotlinx-kover/releases) | Kotlin のカバレッジ（TST-CI-07） | Apache-2.0（POM の記載。リポジトリの直下に LICENSE が見当たらない） | 0.9.11（2026-09-29） | 同上。組み込みの Kotlin で動くかは未確認。動かなければ JaCoCo にする |
 
 #### 配布ファイルの SHA-256
 
-`tools/versions` に写し、導入のスクリプトが照合する（BD-DEV-03）。値は、2026-12-30 に公式の配布元の一覧から写した。
+`tools/versions` に写し、導入のスクリプトが照合する（BD-DEV-03）。値は、2026-12-30（Temurin は 2026-12-31）に公式の配布元の一覧から写した。
 
 | 配布ファイル | SHA-256 |
 | --- | --- |
@@ -189,6 +190,8 @@ BD-ARC-16・BD-DEV-07 で決めた。2026-12-30 に、Dart の 4 件は配布物
 | ktfmt 0.65.1 `ktfmt-0.65.1-with-dependencies.jar` | `97caf2a7f78fe4d129e96b53d6df238d00540c2fc35cb930a86548ebfeb36da1` |
 | gitleaks 8.30.1（darwin_arm64） | `b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5` |
 | gitleaks 8.30.1（darwin_x64） | `dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709` |
+| Temurin 17.0.21.1+2（macOS・Apple シリコン。`OpenJDK17U-jdk_aarch64_mac_hotspot_17.0.21.1_2.tar.gz`） | `2a88ccb044a8fb00957be93245da6357c11b55717511509d147cbcc5d93b2109` |
+| Temurin 17.0.21.1+2（macOS・Intel。`OpenJDK17U-jdk_x64_mac_hotspot_17.0.21.1_2.tar.gz`） | `63a1469b52a8063a9f70e539f815093f3a33ef71e6f901b5f43545dbe4e72858` |
 | Gradle 9.5.0（`gradle-9.5.0-bin.zip`） | `553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746` |
 | Gradle 9.5.0 の wrapper の JAR | `497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7` |
 
