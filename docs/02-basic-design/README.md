@@ -52,7 +52,7 @@
 | 要点 | 内容 | 文書 |
 | --- | --- | --- |
 | 録音はネイティブ側だけで続く | Dart 側は、開始・停止・再開を頼むだけである。画面が破棄されても、Dart で例外が出ても、録音と保存は止まらない | architecture BD-ARC-01 |
-| 原本はファイル、DB は索引 | 録音の事実（`meeting.json`）と処理の結果（`processing.json`）を、会議ごとのファイルに置く。DB を失っても、ファイルから作り直せる | architecture BD-ARC-04・05 |
+| 原本はファイル、DB は索引とジョブの表 | 録音の事実（`meeting.json`）と処理の結果（`processing.json`）を、会議ごとのファイルに置く。DB のうち、会議・Chunk・版の索引は、失ってもファイルから作り直せる。ジョブの表（`processing_jobs`）の試行回数などと、文字起こしの計測値は DB にしかなく、DB を失うと戻らない。ジョブそのものは、結果と失敗の記録のファイルを見て、足りない分を作り直す | architecture BD-ARC-04・05、storage §3.4 |
 | 書き手は 1 つずつ | 会議のファイルを書くのはネイティブ側の 1 つの型、DB を書くのは Dart 側だけとする | architecture BD-ARC-03 |
 | 同じ規則は 1 回だけ書く | 確定・復旧・ジョブ・統合・書き出しは Dart で 1 回だけ書く。録音の中核だけは Swift と Kotlin で 2 つ書き、共通の試験データで一致を確かめる | architecture BD-ARC-07、recording BD-REC-01 |
 | 通信しない | アプリ自身は通信の API を使わない。API を呼び出していないことを静的解析で調べ、実機でも通信が 0 件であることを確かめる。Android では、通信の権限がないことも調べる（SEC-NET-01） | architecture BD-ARC-13、dev-environment §6・§8 |
@@ -111,7 +111,7 @@ MVP の FR・NFR（86 件）、SEC（48 件）、INV、CON のすべてを、ど
 | OQ-08 | 両版の値を引き継ぐ（予備 200 MB。警告は、開始時に残り 120 分、録音中に 30 分。最上位の警告は 10 分）。Chunk の完成ごとに確かめる | storage §10 | TST-DEV-06 |
 | OQ-09 | 約 1 秒ごとに追記し、強制終了での損失を約 1 秒に縮めることを目標にする。要件の上限（30 秒）は、実測するまで変えない | storage §4 | TST-DEV-05 |
 | OQ-10 | iOS は、処理中を `completeUntilFirstUserAuthentication`、未完了の作業がなくなった会議を `complete` とする。Android は CE ストレージだけで守る（UD-11） | storage §11 | TST-DEV-03・10 |
-| OQ-11 | 無音化の期間は OS の通知で決め、期間の中の扱いは届いたデータで決める。0 が 10 ms 以上続いた部分だけを捨てる | recording §7.2 | TST-INT-08 |
+| OQ-11 | 無音化の期間は OS の通知で決め、期間の中の扱いは届いたデータで決める。無音化の間は、0 が 10 ms 以上続いた部分だけを捨てる。例外として、Android で Bluetooth の入力を検出している間は、0 でない音声もすべて捨てる | recording §7.2 | TST-INT-08 |
 | OQ-13 | 状態の表示と、OS の設定画面への導線だけとする | recording §9 | TST-DEV-14 |
 | OQ-17 | Flutter の標準の機能だけで持つ（UD-20） | architecture BD-ARC-15、ui §3 | — |
 | OQ-19 | 開発用の ID は、末尾に `.dev` を付けて分ける。値は候補を挙げた。**確定はオーナーが行う**（§5.1） | dev-environment §3.2 | — |

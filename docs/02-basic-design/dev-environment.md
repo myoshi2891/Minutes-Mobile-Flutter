@@ -71,7 +71,8 @@
 | JDK | 17 の系列 | Flutter と Gradle が使う JDK を指定し、検査が系列を照合する。JDK の自動取得は止める |
 | Android SDK | Platform 37 | `compileSdk` と `targetSdk` を数値で書く |
 | Android NDK | 28.2.13676358 | Flutter 3.50.4 の既定。SQLite のビルドに使う |
-| Android Gradle Plugin・Gradle・Kotlin | 9.3.1・9.5.0・2.4.20 | ひな形の版をそのまま使う（CON-10）。Gradle は配布ファイルと wrapper の JAR の SHA-256 を照合する |
+| Android Gradle Plugin | 9.3.3 | ひな形の版（9.3.1）を出発点に、同じ 9.3 系の最新の修正版へ上げる。9.3.1 の Android Lint は JDK 17 で異常終了することがあり、9.3.2 で直った（S26）。Lint は必須の検査で（TST-CI-01）、JDK は 17 に固定しているためである。Flutter の対応表の最新（9.4）を超えないので、CON-10 の範囲に収まる。中身は Gradle の検証メタデータで照合する |
+| Gradle・Kotlin | 9.5.0・2.4.20 | ひな形の版をそのまま使う（CON-10）。Android Gradle Plugin 9.3 系が求める Gradle も 9.5.0 である（S26）。Gradle は配布ファイルと wrapper の JAR の SHA-256 を照合する |
 | SQLite | 3.55.0 | `third_party/sqlite/` に置く。公式のページの SHA3-256 と照合してから、`sqlite3.c` の SHA-256 を台帳に書く（[storage.md](storage.md) §7） |
 | SwiftLint・SwiftFormat | 0.65.1・0.64.8 | `tools/versions` に配布ファイルと SHA-256 を書く |
 | ktfmt・gitleaks | 0.65.1・8.30.1 | 同上 |
@@ -751,3 +752,4 @@ flowchart LR
 | S23 | 署名の情報（プロビジョニングプロファイル）の中身: <https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles> |
 | S24 | Android Lint の `UnspecifiedImmutableFlag`（2026-12-31 確認）: <https://googlesamples.github.io/android-custom-lint-rules/checks/UnspecifiedImmutableFlag.md.html> |
 | S25 | `dart pub get` の `--enforce-lockfile`（2026-12-31 確認）: <https://dart.dev/tools/pub/cmd/pub-get> |
+| S26 | Android Gradle Plugin 9.3 の変更点（必要な Gradle と JDK、9.3.2 と 9.3.3 で直った不具合。2026-12-31 確認）: <https://developer.android.com/build/releases/agp-9-3-0-release-notes> |
