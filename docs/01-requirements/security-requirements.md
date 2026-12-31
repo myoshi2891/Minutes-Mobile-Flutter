@@ -120,6 +120,7 @@ Android で INTERNET 権限を足すことと、iOS でアプリが通信を始�
 #### SEC-DAT-03 の詳細（利用者への明示）
 
 - アプリの削除（Android は「ストレージを消去」も）で録音と手動ノートがすべて失われ、残すには書き出すしかないことを、初回の説明（FR-CNS-03）と設定画面（FR-SET-03）で明示する。
+- 除外の結果は保証されないことも、同じ 2 つの画面で明示する。iOS の `isExcludedFromBackup` は OS への指示にとどまり（[requirements.md](requirements.md) §10）、Android の端末間の移行は、機種によって止まらないことがある（§10.1）。
 - iOS の設定値（D4）は会議のデータを含まないため、除外しなくてよい。Android はすべてを除外する。
 
 #### SEC-DAT-06 の詳細（一時ファイルの消し方）
@@ -224,7 +225,7 @@ Android で INTERNET 権限を足すことと、iOS でアプリが通信を始�
 | SEC-PRV-01 | マイクの権限を求める前に、アプリ内で用途を具体的に説明する。例文:「会議を録音し、この端末の中だけで文字起こしするためにマイクを使用します。音声は端末の外へ送信されません。」通知の権限（FR-INT-07）も同様に説明する。iOS では、OS のダイアログに出る用途の文（`NSMicrophoneUsageDescription`。音声認識の用途の文が要る API を使う場合はそれも）も同じ意味にする | 共通 | MVP | 基本設計（画面）・実装 / UI（TST-INT-06・10）、レビュー | PRIVACY |
 | SEC-PRV-02 | 録音は同意の確認（FR-CNS-01）の後にだけ始める。録音していない間はマイクを開かない。録音中であることを画面で常に示す。アプリの外での表示は NFR-UX-03 による | 共通 | MVP | 基本設計（録音・画面）・実装 / UI、実機（TST-DEV-12） | PRIVACY |
 | SEC-PRV-03 | 使う権限と申告を許可リストで管理し、**プラグインが足すものを含めた** release ビルドの成果物と CI で照合する。iOS: プライバシーマニフェスト（収集するデータなし・トラッキングなし・理由の申告が要る API の理由コード）と、`Info.plist` の用途の文と capability。Android: マージ後のマニフェストの権限。候補と確定の時期は下の詳細による | 共通 | MVP | 詳細設計・実装 / CI（TST-SEC-03） | PRIVACY |
-| SEC-PRV-04 | 初回の説明（FR-CNS-03）で、端末内で処理すること・保存の場所・バックアップから除外していること・書き出したファイルは利用者の責任で扱うことを説明する | 共通 | MVP | 基本設計（画面）・実装 / UI、実機（TST-DEV-13）、レビュー | PRIVACY |
+| SEC-PRV-04 | 初回の説明（FR-CNS-03）で、端末内で処理すること・保存の場所・バックアップから除外するよう設定していること（結果は保証されない。SEC-DAT-03 の詳細）・書き出したファイルは利用者の責任で扱うことを説明する | 共通 | MVP | 基本設計（画面）・実装 / UI、実機（TST-DEV-13）、レビュー | PRIVACY |
 
 #### SEC-PRV-03 の詳細（許可リストの候補）
 
@@ -331,6 +332,7 @@ Android で INTERNET 権限を足すことと、iOS でアプリが通信を始�
 | no_text_selection | `SelectableText`・`SelectionArea`・`SelectableRegion` | `.textSelection(` | `SelectionContainer`・`textIsSelectable` | なし | SEC-PLT-01 |
 | no_raw_text_field（新規） | `TextField(`・`TextFormField(`・`CupertinoTextField(`・`EditableText(` | — | — | 入力欄の型 | SEC-PLT-06・09 |
 | no_share_link | `share_plus` などの共有のパッケージ | `ShareLink`（共有の完了を受け取れないため、例外の場所でも禁止）・`UIActivityViewController` | `Intent.ACTION_CREATE_DOCUMENT`。`Intent.ACTION_SEND`・`Intent.createChooser(`（共有シートを使わないため、例外の場所でも禁止） | 書き出しの型 | SEC-DAT-06 |
+| no_mutable_pending_intent（新規） | — | — | `FLAG_MUTABLE`・`PendingIntentCompat`（変更できるかを引数で選べるため） | なし | SEC-APP-04 |
 | no_webkit | WebView のパッケージ（`webview_flutter` など） | `WKWebView`・`import WebKit` | `android.webkit.WebView`・`androidx.webkit` | なし | SEC-PLT-05 |
 | no_spotlight_user_activity | ショートカットのパッケージ（`quick_actions` など） | `CoreSpotlight`・`NSUserActivity`・`import AppIntents` | `ShortcutManager`・`ShortcutManagerCompat`・AppSearch・AppFunctions・Slice | なし | SEC-PLT-02 |
 | no_direct_clock | `DateTime.now()`・`Stopwatch` | `Date()`・`Date.now`・`ContinuousClock`・`SuspendingClock`・`DispatchTime.now()` | `System.currentTimeMillis()`・`System.nanoTime()`・`SystemClock.*`・`Instant.now()`・`LocalDateTime.now()`・`Date()`・`Clock.system*`・`TimeSource.Monotonic` | 注入する本番の実装（SystemDependencies） | FR-REC-04、TST-GEN-01・07 |
