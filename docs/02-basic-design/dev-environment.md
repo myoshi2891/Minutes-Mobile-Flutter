@@ -390,13 +390,17 @@ flowchart LR
 
 | 対象 | 取得元 | 検証 |
 | --- | --- | --- |
-| Dart のパッケージ | pub.dev だけ | `pubspec.lock`（SHA-256 を含む）。取得は必ず `--enforce-lockfile` を付ける |
+| Dart のパッケージ | pub.dev だけ | `pubspec.lock`（SHA-256 を含む）。検査（CI）での取得には、必ず `--enforce-lockfile` を付ける。作るときと変えるときは、表の下の手順による |
 | Android の依存 | `google()`・`mavenCentral()`・Flutter エンジンの公式の取得元 | Gradle の検証メタデータ（SHA-256）と、版のロックファイル |
 | Android のビルドのプラグイン（自分の設定） | `google()`・`mavenCentral()` | 同上 |
 | Flutter の Gradle プラグインが使うもの | Gradle Plugin Portal | 同上（取り込んだビルドにも効く） |
 | iOS のパッケージ | 外部のものはない | `Package.resolved` に外部のものが現れたら失敗 |
 | Flutter SDK・道具・SQLite | 公式の配布元 | `tools/versions` の SHA-256 |
 
+- **`pubspec.lock` を作る・変えるとき**: `--enforce-lockfile` は、`pubspec.lock` が `pubspec.yaml` の正しい解決になっていなければ失敗する（S25）。初回の作成と、意図した依存の追加・版の更新のときだけ、これを付けずに依存を解決してよい。その後は、次の順で確かめる。
+  1. 生成された `pubspec.lock` を、`pubspec.yaml` と同じ PR に入れる。
+  2. PR で `pubspec.lock` の差分を見る。意図した依存と、それに伴う間接的な依存だけが変わっていること、取得元が pub.dev だけであること、版と SHA-256 の変化が台帳と許可リストの変更に合うことを確かめ、結果を PR の説明に書く（[dependencies-and-costs.md](../01-requirements/dependencies-and-costs.md) §4）。
+  3. 統合の前の検査は、`--enforce-lockfile` を付けて取得し直して行う。
 - **結論（SEC-SUP-07 で委ねられた事項）: `gradlePluginPortal()` は、自分の設定からは外せる。** 使うプラグイン（Android・Kotlin・Kover）は、すべて `google()` か `mavenCentral()` にある。ただし、Flutter の Gradle プラグイン自身のビルドが使うので、完全にはなくせない。中身は検証メタデータの SHA-256 で固定する。
 - 自分の設定は、取得元を 1 か所に集めて優先する方式（`PREFER_SETTINGS`）にする。Flutter の公式の手順（既存の Android アプリに Flutter を組み込む場合）と同じ形である（S16）。
 - 取得元を差し替える環境変数（`PUB_HOSTED_URL`・`FLUTTER_STORAGE_BASE_URL`）が設定されていたら、検査を失敗にする。
@@ -527,6 +531,15 @@ Apple の Team の識別子、端末の識別子、開発機の絶対パス、�
 | `.app` のプライバシーマニフェスト | 同上 | §4.2 の申告と、Flutter エンジンの申告だけ |
 | iOS の自作の実行ファイル | 参照しているシンボルの一覧 | 通信の API（`URLSession` など）を参照していない。iOS には通信の権限がなく、マニフェストでは確かめられないためである |
 | 両 OS の全ファイル | 文字列の検索 | 試験用の仕掛けの印がない。アプリ ID が台帳の `prod` の値と同じ |
+
+**`PendingIntent` の指定（TST-SEC-12）は、成果物ではなくソースで調べる。** 指定は実行時の引数で、マニフェストには現れないためである。どちらも、見つけたら検査を失敗にする。
+
+| 見つけるもの | 検査 | §8.1 の組 |
+| --- | --- | --- |
+| `FLAG_MUTABLE` の指定 | 独自の規則 `no_mutable_pending_intent`（§6.2） | 整形と解析 |
+| `FLAG_IMMUTABLE` も `FLAG_MUTABLE` もない | Android Lint の `UnspecifiedImmutableFlag`（S24） | release ビルド |
+
+依存のライブラリの中のものは、この検査では見つからない。依存を足す・上げるときの中身の検査（SEC-SUP-08）で確かめる。
 
 **見つける力を毎回確かめる。** `dev` の成果物に同じ検査をかけ、アプリ ID・署名・仕掛けの印の違いで失敗することを確かめる。失敗しなければ、検査が効いていないものとして全体を失敗にする。
 
@@ -709,7 +722,7 @@ flowchart LR
 
 満たす要件: —
 
-確認日はすべて 2026-12-30。
+確認日は、別に書いたものを除き 2026-12-30。
 
 | 番号 | 出典 |
 | --- | --- |
@@ -736,3 +749,5 @@ flowchart LR
 | S21 | `get-task-allow` の説明（macOS）: <https://developer.apple.com/documentation/security/resolving-common-notarization-issues> |
 | S22 | `apkanalyzer`: <https://developer.android.com/tools/apkanalyzer> |
 | S23 | 署名の情報（プロビジョニングプロファイル）の中身: <https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles> |
+| S24 | Android Lint の `UnspecifiedImmutableFlag`（2026-12-31 確認）: <https://googlesamples.github.io/android-custom-lint-rules/checks/UnspecifiedImmutableFlag.md.html> |
+| S25 | `dart pub get` の `--enforce-lockfile`（2026-12-31 確認）: <https://dart.dev/tools/pub/cmd/pub-get> |
