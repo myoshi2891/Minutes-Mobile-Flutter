@@ -63,7 +63,7 @@
 | AVFoundation（`AVAudioEngine`・`AVAudioSession`） | 録音・再生 | MVP | 割り込みと経路の変更の通知に対応する（FR-INT 群）。録音の 16 kHz への変換は自作し、`AVAudioConverter` は使わない（BD-REC-03） |
 | Speech（`SpeechAnalyzer`・`SpeechTranscriber`・`AssetInventory`） | 端末内の文字起こし | MVP | 言語アセットは OS が取得する（SEC-NET-03） |
 | CryptoKit | SHA-256 | MVP | — |
-| SQLite・zlib（OS 同梱） | — | — | 使わない。DB は Dart だけが開き（UD-18）、ZIP も Dart で作る（BD-EXP-01） |
+| SQLite・zlib（OS 同梱） | — | — | 使わない。DB は Dart だけが開き（UD-18）、通常の書き出しの ZIP も Dart で作る（BD-EXP-01）。緊急の書き出しの ZIP は、Swift で自作する（[export.md](../02-basic-design/export.md) §7） |
 | OSLog | ログ | MVP | 値の公開の範囲を指定する（SEC-LOG 群） |
 | BackgroundTasks | 文字起こしの継続（OQ-03） | MVP | Personal Team で動くかは実機で確かめる（TST-DEV-11） |
 | ActivityKit・WidgetKit | ロック画面での録音の状態（OQ-04） | MVP | 見た目は Swift のウィジェット拡張で作る。Push は使わない。Personal Team で動くかは実機で確かめる（TST-DEV-12） |
