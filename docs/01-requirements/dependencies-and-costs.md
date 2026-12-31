@@ -173,7 +173,7 @@ BD-ARC-16・BD-DEV-07 で決めた。2026-12-30 に、Dart の 4 件は配布物
 | [ktfmt](https://github.com/Kotlin/ktfmt/releases) | Kotlin の整形 | Apache-2.0 | 0.65.1（2026-11-25） | 下の SHA-256 |
 | [gitleaks](https://github.com/gitleaks/gitleaks/releases) | 秘密情報の検出（SEC-SUP-03） | MIT | 8.30.1（2026-03-21） | 下の SHA-256。コマンドの道具を直接使う（§3.6） |
 | [Gradle](https://github.com/gradle/gradle/releases/tag/v9.5.0) | Android のビルド | Apache-2.0 | 9.5.0（2026-04-28） | 下の SHA-256。最新は 9.9.4 だが、版は CON-10 の範囲に合わせる |
-| [Android Gradle Plugin](https://dl.google.com/android/maven2/com/android/tools/build/gradle/maven-metadata.xml)（Android Lint を含む） | Android のビルド・静的解析 | Apache-2.0 | 9.3.1（ひな形の版） | Gradle の検証メタデータ。最新は 9.5.3 だが、版は CON-10 の範囲に合わせる |
+| [Android Gradle Plugin](https://dl.google.com/android/maven2/com/android/tools/build/gradle/maven-metadata.xml)（Android Lint を含む） | Android のビルド・静的解析 | Apache-2.0 | 9.3.3（2026-09-17） | Gradle の検証メタデータ。最新は 9.5.3 だが、版は CON-10 の範囲に合わせる。ひな形の版（9.3.1）は、JDK 17 で Lint が異常終了することがあるので使わない（[dev-environment.md](../02-basic-design/dev-environment.md) §2.1） |
 | [Kover](https://github.com/Kotlin/kotlinx-kover/releases) | Kotlin のカバレッジ（TST-CI-07） | Apache-2.0（POM の記載。リポジトリの直下に LICENSE が見当たらない） | 0.9.11（2026-09-29） | 同上。組み込みの Kotlin で動くかは未確認。動かなければ JaCoCo にする |
 
 #### 配布ファイルの SHA-256
