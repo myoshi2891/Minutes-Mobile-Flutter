@@ -120,7 +120,7 @@
 | Android の署名 | リリースの鍵（§3.3） | 開発機のデバッグ用の鍵 |
 | iOS の署名 | Personal Team | Personal Team |
 | Android の CPU の種類（§4.3） | arm64 だけ | arm64 と、エミュレーター用の x86_64 |
-| 使う場面 | 日常の録音と、本番の構成で行う実機の試験 | 開発、シミュレーター・エミュレーターの試験、仕掛けの要る実機の試験 |
+| 使う場面 | 日常の録音と、本番の構成で行う実機の試験 | 開発、シミュレーター・エミュレーターの試験、仕掛けの要る実機の試験、データを失いうる実機の試験（§9.1） |
 
 - フレーバーを指定しないときは `dev` になるようにする（`pubspec.yaml` の `default-flavor`）。指定を忘れても、実データ用のアプリには触れない。
 - Android では、`prod` の debug と profile の組み合わせを作らない。iOS では、`prod` に当たる構成を `Release-prod` だけにする。
@@ -573,8 +573,11 @@ Apple の Team の識別子、端末の識別子、開発機の絶対パス、�
 | Kotlin の単体 | `android/recording-core/`、`:app` の純粋な部分 | JVM の上 | — |
 | 端末上の試験 | `integration_test/` | シミュレーター・エミュレーター | `dev` の debug |
 | OS のダイアログ | マイクと通知の許可と拒否、Android の保存先の画面 | XCUITest と UI Automator の小さな試験 | `dev` |
-| 実機 | TST-DEV 群、TST-SEC の実機の項目 | 所有者の端末 | 仕掛けが要るものは `dev` の release、ほかは `prod` |
+| 実機 | TST-DEV 群、TST-SEC の実機の項目 | 所有者の端末 | 仕掛けが要るものは `dev` の release、ほかは `prod`。TST-DEV-13・16 は例外（下の規則） |
 
+- **実機の試験の例外**: 次の 2 つは、仕掛けが要らなくても、実データの入った `prod` では行わない。アプリの入れ直しを伴い、データを失いうるためである。
+  - TST-DEV-13（初回の説明と設定画面の説明）: `dev` の release か、実データのない端末に入れた `prod` で行う。帯のない画面の配置は、`prod` を入れ直さずに、設定画面からの読み直しで確かめる（[test-requirements.md](../01-requirements/test-requirements.md) §3.7 の TST-DEV-13 の詳細）。
+  - TST-DEV-16（上書きと入れ直しの後のデータ）: 両 OS とも `dev` の release で行う。最初の実録音の前に合格していることが条件である（§3.7 の 4）。
 - 端末上の試験は、試験の側の開始点から、偽の部品を渡してアプリを組み立てる。ネイティブ側の差し替え（音声の入力・時計・失敗の注入）は、`dev` のソースにだけ置く（BD-DEV-06）。
 - 権限は、試験の前に道具で付与するか取り消す（iOS は `simctl`、Android は `adb`）。道具で付与できないもの（iOS の通知の許可など）は、XCUITest と UI Automator で OS のダイアログを押す。
 - OS のダイアログの試験は、`integration_test` では操作できない所だけに絞る。Patrol は使わない（別の道具と、ネイティブ側の設定が増える）。
