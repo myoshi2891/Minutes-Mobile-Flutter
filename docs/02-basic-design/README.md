@@ -216,7 +216,7 @@ UD-22 に合わせて、SEC-APP-01 とその詳細、TST-SEC-09 の①に、`FLA
 | iOS のデータを、ペアリングした Mac から取り出せる可能性がある | ペアリングは所有者の Mac だけにする（OQ-22） |
 | Android の `createOnDeviceSpeechRecognizer()` が、開発中の OS の版で非推奨と示されている | targetSdk を上げる前に確かめ、使えなくなるなら共通エンジンに替える（BD-STT-03） |
 | Personal Team で 1 台に入れられるのは 3 個までで、実データ用と開発用で 2 個を使う | ネイティブの iOS 版を同じ端末に残すと、上限に達しうる（[dev-environment.md](dev-environment.md) §3.5） |
-| 追記していない音声・未保存の Chunk・記録も残せなかった喪失 | 要件どおり、件数と注意を画面に示す（[storage.md](storage.md) §4・§5） |
+| 追記していない音声・未保存の Chunk・記録も残せなかった喪失 | 要件どおり、未保存の Chunk の件数と警告を、アプリが終了する前に画面に示す。記録を残せない間に終了すると、終了の後は喪失を検出できず、件数を示せないことがある（[storage.md](storage.md) §4・§5） |
 
 ---
 
