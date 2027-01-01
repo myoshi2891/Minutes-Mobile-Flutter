@@ -57,7 +57,7 @@
       000007.part.json                 # 書きかけの開始の記録
       000005.wav.part.new              # 保存の再試行が作る、新しい書きかけ
     unsaved/000005.json                # 未保存の記録
-    stt/run-0001/000000.json           # Chunk ごとの認識の結果（失敗は 000000.failed.json）
+    stt/run-0001/000000.json           # Chunk ごとの認識の結果（ハッシュの記録は 000000.sha256.json、失敗は 000000.failed.json）
     transcript/v0001.json              # 確定文字起こしの版（ハッシュの記録は v0001.sha256.json）
     quarantine/                        # 救済できなかった書きかけ・競合の版
   quarantine/                          # 壊れた DB の退避先
@@ -106,7 +106,7 @@
 | 確定方式（`finalizationMode`）、確定の日時、`lossRecord`、承認の日時 | §6.3 |
 | 自動で文字起こしを始めるか | 確定したときの設定の値。[transcription.md](transcription.md) §8 |
 | 現在の実行（番号・種類・対象の連番・元にした版・エンジンと選んだ理由・始める前の状態）。統合が回数切れで失敗したら、その分類と日時 | [transcription.md](transcription.md) §5.3・§7 |
-| 現在の文字起こしの版 | [transcription.md](transcription.md) §6 |
+| 現在の文字起こしの版と、確定した版の番号の一覧 | [transcription.md](transcription.md) §6.3 |
 
 - `status` は、ネイティブ側も救済のとき（§8.1）に読む。ほかの項目は Dart 側だけが使う。
 - 更新は、会議ごとに、読み取りから置き換えの完了までを 1 つずつ行う（[architecture.md](architecture.md) §5）。
@@ -140,7 +140,7 @@
 | `meetings` | 会議 ID、表示用のタイトル、開始の日時、長さ、状態、停止の理由、確定方式、現在の版、保護の状態（iOS）、照合の要る印、読めない会議の印 | 会議 ID |
 | `audio_chunks` | 会議 ID、連番、開始サンプル、サンプル数、バイト数、SHA-256、VAD、検査の結果 | （会議 ID、連番） |
 | `processing_jobs` | [transcription.md](transcription.md) §5 | 同左 |
-| `transcript_versions` | 会議 ID、版、実行番号、エンジンの情報、件数、ハッシュ | （会議 ID、版） |
+| `transcript_versions` | 会議 ID、版（確定したものだけ）、実行番号、エンジンの情報、件数、ハッシュ | （会議 ID、版） |
 | `usage_metrics` | 文字起こしの計測値（D5） | — |
 
 - `processing_jobs` と `usage_metrics` のほかは、会議のファイルから作り直せる。
