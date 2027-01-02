@@ -74,7 +74,7 @@
 | SEC-NET-02 | 要約は端末内のモデルだけで行う。使うモデルの指定は 1 か所に集め、レビューと静的解析（no_private_cloud_model）で確かめる。iOS: Foundation Models のオンデバイスモデルだけを使い、Private Cloud Compute のモデルと外部の提供元のモデルを使わない。Android: Gemini API・Firebase AI Logic・Vertex AI・クラウドへ切り替わるハイブリッド推論を使わない | 共通 | P2 | P2 の基本設計・実装 / 単体・レビュー（TST-SUM-05）、静的解析（TST-CI-03） | PRIVACY |
 | SEC-NET-03 | OS（Android では認識サービス）による言語アセット・認識モデルの取得は、アプリの通信ではなく OS の通信として例外とする。利用者の明示の操作でだけ始め、始める前に説明する（FR-STT-07）。アプリから会議のデータを渡さない | 共通 | MVP | 基本設計（文字起こし）・実装 / UI（説明の表示）、実機（TST-SEC-02。OS 側の通信として別に記録する） | PRIVACY |
 | SEC-NET-04 | 共通エンジン（FR-STT-11）のモデルは、通信の要らない方法（アプリへの同梱か、利用者が端末の外で入手したファイルの取り込み。OQ-16）で入れ、SHA-256 を検証してから使う。アプリ自身が取得する場合は、下の詳細の条件をすべて満たし、オーナーの確認を要する | 共通 | P2 | P2 の基本設計・実装 / 単体（ハッシュの検証）、CI（TST-SEC-01 の許可リスト）、実機（TST-SEC-02。承認した取得の通信を別に記録する）、レビュー | NETWORK |
-| SEC-NET-05 | 将来通信を足したときの多層防御として、平文の通信を許す設定を置かない。iOS: App Transport Security の例外（`NSAllowsArbitraryLoads` など）を設定しない。Android: `android:usesCleartextTraffic="false"` を明示し、平文の通信や利用者が追加した CA を許す Network Security Config を置かない | 共通 | MVP | 実装 / CI（TST-SEC-03） | NETWORK |
+| SEC-NET-05 | 将来通信を足したときの多層防御として、平文の通信を許す設定を置かない。iOS: App Transport Security の例外（`NSAllowsArbitraryLoads` など）を設定しない。Android: `android:usesCleartextTraffic="false"` を明示し、平文の通信や利用者が追加した CA を許す Network Security Config を置かない。localhost への平文の通信も禁じる。API 37 以上では、localhost に当たる設定がないと、平文を許す暗黙の設定が入る（§10.1）ので、Network Security Config で明示して禁じる | 共通 | MVP | 実装 / CI（TST-SEC-03） | NETWORK |
 | SEC-NET-06 | 解析・広告・クラッシュ報告など通信を伴う SDK（Firebase Analytics・Crashlytics など）と、診断データを送る SDK（ML Kit を含む）を、間接的な依存とプラグインのネイティブの依存も含めて組み込まない。例外はオーナーの承認を要する | 共通 | MVP | 依存の追加時（[dependencies-and-costs.md](dependencies-and-costs.md) §4） / CI（TST-CI-05 の依存の一覧） | PRIVACY、CODE |
 
 #### SEC-NET-01 の詳細（使わない API と検査の対象）
@@ -350,7 +350,7 @@ release ビルドの成果物では、次のものを検出したら失敗とす
 | --- | --- | --- |
 | Android のマージ後のマニフェスト | 許可リストにない権限（INTERNET など）、`allowBackup` が `"false"` でないこと（書かれていない場合を含む）、`dataExtractionRules` の欠落、`usesCleartextTraffic` が `"false"` でないこと（書かれていない場合を含む）、`debuggable="true"`、ランチャー以外の `exported="true"` と intent-filter、`PROCESS_TEXT` の `<queries>`、ディープリンクの処理が無効になっていないこと、`requestLegacyExternalStorage`、`sharedUserId`、公開した ContentProvider | SEC-NET-01・05、SEC-DAT-03・04、SEC-APP-03・04、SEC-PLT-04・09、SEC-PRV-03 |
 | 上のマニフェストが参照する `dataExtractionRules` の XML | `<cloud-backup>` と `<device-transfer>` のどちらかの節がないこと、どちらかの節に、全体を除外していないドメイン（`root`・`file`・`database`・`sharedpref`・`external`・`device_root`・`device_file`・`device_database`・`device_sharedpref`）か `<include>` があること、参照先を読めないこと | SEC-DAT-03 |
-| 上のマニフェストが参照する Network Security Config の XML（参照がある場合） | `<base-config>` か `<domain-config>`（入れ子を含む）の、平文の通信の許可（`cleartextTrafficPermitted="true"`）と利用者が追加した CA の許可（`<certificates src="user">`）、参照先を読めないこと | SEC-NET-05 |
+| 上のマニフェストが参照する Network Security Config の XML | マニフェストに参照がないこと、`<base-config>` か `<domain-config>`（入れ子を含む）の、平文の通信の許可（`cleartextTrafficPermitted="true"`）と利用者が追加した CA の許可（`<certificates src="user">`）、localhost（`localhost`・`ip6-localhost`・`127.0.0.1`・`[::1]`）のどれかへの実効の設定が平文の通信を禁じていないこと（当たる設定が書かれていなければ、暗黙の設定で許されるとみなす）、参照先を読めないこと | SEC-NET-05 |
 | Android の release ビルドの署名 | デバッグ用の鍵による署名 | SEC-KEY-02、CON-09 |
 | iOS の `Info.plist`・entitlements | ATS の例外、`UIFileSharingEnabled`・`LSSupportsOpeningDocumentsInPlace`、許可リストにない用途の文・capability・URL スキーム、ローカルネットワークの宣言（開発の道具のもの）、ディープリンクの処理が無効になっていないこと | SEC-NET-05、SEC-DAT-04、SEC-APP-03、SEC-PLT-04、SEC-PRV-03 |
 | iOS のプライバシーマニフェスト | 収集するデータ・トラッキングの申告、許可リストにない理由コード（プラグインのものを含む） | SEC-PRV-03 |
@@ -359,6 +359,7 @@ release ビルドの成果物では、次のものを検出したら失敗とす
 
 - `dataExtractionRules` に節がない方式は、ほぼすべてのデータが対象になる。`allowBackup="false"` でも、端末間の移行が止まらない機種がある（<https://developer.android.com/identity/data/autobackup>）。このため、この検査に通っても、実機での復元と端末間の移行の両方の確認（TST-DEV-08）は省けない。
 - Network Security Config があると、`usesCleartextTraffic` の指定は無視される（<https://developer.android.com/guide/topics/manifest/application-element>）。
+- API 37 以上では、localhost に当たる設定がないと、平文の通信を許す暗黙の設定が入る（<https://developer.android.com/privacy-and-security/security-config>。2027-01-02 確認）。`usesCleartextTraffic="false"` だけでは、localhost への平文を禁じたことを示せない。
 
 ### 10.2 PR のセキュリティチェックリスト
 

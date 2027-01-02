@@ -351,7 +351,7 @@ flowchart LR
 | 項目 | 設定 | 要件 |
 | --- | --- | --- |
 | バックアップ | `allowBackup="false"`。`dataExtractionRules` で、クラウドと端末間の移行の両方から、すべての領域を除外する | SEC-DAT-03 |
-| 平文の通信 | `usesCleartextTraffic="false"`。Network Security Config は置かない | SEC-NET-05 |
+| 平文の通信 | `usesCleartextTraffic="false"`。加えて Network Security Config を置き、既定（`<base-config>`）と localhost（`localhost`・`ip6-localhost`・`127.0.0.1`・`[::1]`）の平文の通信を明示して禁じる。利用者が追加した CA は許さない | SEC-NET-05 |
 | ディープリンク | Flutter の処理を無効にする（`flutter_deeplinking_enabled` を `false`） | SEC-PLT-04 |
 | `<queries>` | `android.speech.RecognitionService` だけ（認識サービスの提供元と版を、表示・記録するため）。ひな形の `PROCESS_TEXT` は消す | FR-STT-09、FR-SET-01、SEC-PLT-09 |
 
