@@ -57,6 +57,7 @@
       000007.part.json                 # 書きかけの開始の記録
       000005.wav.part.new              # 保存の再試行が作る、新しい書きかけ
     unsaved/000005.json                # 未保存の記録
+    stt/run-0001/run.json              # 実行の記録（番号・種類・対象など。transcription.md §7）
     stt/run-0001/000000.json           # Chunk ごとの認識の結果（ハッシュの記録は 000000.sha256.json、失敗は 000000.failed.json、スキップ（P2）は 000000.skipped.json）
     transcript/v0001.json              # 確定文字起こしの版（ハッシュの記録は v0001.sha256.json、確定の記録は v0001.committed.json）
     quarantine/                        # 救済できなかった書きかけ・競合の版
@@ -110,7 +111,7 @@
 
 - `status` は、ネイティブ側も救済のとき（§8.1）に読む。ほかの項目は Dart 側だけが使う。
 - 更新は、会議ごとに、読み取りから置き換えの完了までを 1 つずつ行う（[architecture.md](architecture.md) §5）。
-- 読めなければ、壊れたファイルを `quarantine/` へ移し、録音の事実と `transcript/` から作り直す。文字起こしの版は、確定の記録があるものだけを一覧に戻す（[transcription.md](transcription.md) §6.3）。承認の記録（`lossRecord`）は戻せないので、確定の条件（§6.1）をすべて確かめ直し、満たさない会議は確定待ちに戻して、承認を求め直す。例外確定で破棄した末尾の Chunk は、未保存の記録も消えていて欠番にも現れないので、停止の記録の総サンプル数との照合（`tail_missing`）で見つける。
+- 読めなければ、壊れたファイルを `quarantine/` へ移し、録音の事実・`transcript/`・`stt/` から作り直す。文字起こしの版は、確定の記録があるものだけを一覧に戻す（[transcription.md](transcription.md) §6.3）。進行中だった文字起こしの実行は、実行の記録（`stt/run-{実行番号}/run.json`）から戻す。会議の状態の決め方と、実行の記録がない・読めないときの扱いは、[transcription.md](transcription.md) §5.5 による。承認の記録（`lossRecord`）は戻せないので、確定の条件（§6.1）をすべて確かめ直し、満たさない会議は確定待ちに戻して、承認を求め直す。例外確定で破棄した末尾の Chunk は、未保存の記録も消えていて欠番にも現れないので、停止の記録の総サンプル数との照合（`tail_missing`）で見つける。
 
 ### 3.3 Chunk の記録・開始の記録・未保存の記録
 
