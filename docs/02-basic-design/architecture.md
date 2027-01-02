@@ -263,7 +263,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | `RecorderHostApi` | `connect`・`start`・`stop`・`resume`・`acknowledgeNotice` | `recorderMessages()`: 状態の写しとお知らせ | [recording.md](recording.md) |
 | `MeetingFilesHostApi` | `prepareStorage`・`writeDocument`・`inspectMeeting`・`verifyChunks`・`retryHeldChunks`・`finalizeWithLoss`・`setProtection`・`deleteMeeting`・`completeDeletion`・`quarantineDatabase`・`storageStatus` | — | [storage.md](storage.md) |
-| `RecognizerHostApi` | `availability`・`probeFileInput`・`installAssets`・`recognizeChunk`・`cancelRecognition` | `recognizerMessages()`: 可否の変化、モデルの取得の進み具合 | [transcription.md](transcription.md) |
+| `RecognizerHostApi` | `availability`・`probeFileInput`・`installAssets`・`recognizeChunk`・`cancelRecognition` | `recognizerMessages()`: 可否の変化、モデルの取得の進み具合、動いている認識の有無 | [transcription.md](transcription.md) |
 | `BackgroundWorkHostApi` | `beginWork`・`reportProgress`・`endWork` | `backgroundMessages()`: 打ち切り | [transcription.md](transcription.md) |
 | `PlaybackHostApi` | `play`・`pause`・`stopPlayback` | `playbackMessages()`: 再生の位置と終わり | [ui.md](ui.md) |
 | `ExportHostApi` | `prepareExportDirectory`・`deliver`・`deliverHeldChunks`・`discardExport` | — | [export.md](export.md) |
